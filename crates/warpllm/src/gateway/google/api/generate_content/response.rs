@@ -105,7 +105,10 @@ pub(crate) fn ingest_response(response: GenerateContentResponse) -> types::ChatR
     types::ChatResponse {
         id,
         model: model_version.unwrap_or_default(),
-        created: create_time.as_deref().and_then(parse_rfc3339),
+        created: create_time
+            .as_deref()
+            .and_then(|time| chrono::DateTime::parse_from_rfc3339(time).ok())
+            .and_then(|time| u64::try_from(time.timestamp()).ok()),
         completions,
         usage: usage_metadata.map(ingest_usage),
         ext: namespaced(residue),
@@ -309,50 +312,6 @@ fn add(a: Option<u32>, b: Option<u32>) -> Option<u64> {
 
 fn plain<T: serde::Serialize>(value: &T) -> Value {
     serde_json::to_value(value).unwrap_or(Value::Null)
-}
-
-/// `createTime` as Unix seconds. Accepts `Z` or a numeric offset and drops any
-/// fraction; anything else is `None`, which leaves `created` unset.
-fn parse_rfc3339(text: &str) -> Option<u64> {
-    let (date, rest) = text.split_once('T')?;
-    let mut parts = date.split('-');
-    let year: i64 = parts.next()?.parse().ok()?;
-    let month: i64 = parts.next()?.parse().ok()?;
-    let day: i64 = parts.next()?.parse().ok()?;
-    if parts.next().is_some() || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return None;
-    }
-    let (time, offset) = match rest.strip_suffix('Z') {
-        Some(time) => (time, 0),
-        None => {
-            let at = rest.rfind(['+', '-'])?;
-            let (time, offset) = rest.split_at(at);
-            let sign = if offset.starts_with('-') { -1 } else { 1 };
-            let (hours, minutes) = offset[1..].split_once(':')?;
-            let seconds = hours.parse::<i64>().ok()? * 3600 + minutes.parse::<i64>().ok()? * 60;
-            (time, sign * seconds)
-        }
-    };
-    let mut clock = time.split('.').next()?.split(':');
-    let hours: i64 = clock.next()?.parse().ok()?;
-    let minutes: i64 = clock.next()?.parse().ok()?;
-    let seconds: i64 = clock.next()?.parse().ok()?;
-    if clock.next().is_some() || hours > 23 || minutes > 59 || seconds > 60 {
-        return None;
-    }
-    let total =
-        days_from_civil(year, month, day) * 86_400 + hours * 3600 + minutes * 60 + seconds - offset;
-    u64::try_from(total).ok()
-}
-
-/// Days since 1970-01-01 for a proleptic Gregorian date (Hinnant's algorithm).
-fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
-    let year = if month <= 2 { year - 1 } else { year };
-    let era = year.div_euclid(400);
-    let year_of_era = year - era * 400;
-    let day_of_year = (153 * (month + if month > 2 { -3 } else { 9 }) + 2) / 5 + day - 1;
-    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
-    era * 146_097 + day_of_era - 719_468
 }
 
 #[cfg(test)]
@@ -588,22 +547,16 @@ mod tests {
     }
 
     #[test]
-    fn timestamps_parse_with_offsets_and_reject_nonsense() {
-        assert_eq!(parse_rfc3339("1970-01-01T00:00:00Z"), Some(0));
-        assert_eq!(parse_rfc3339("2026-11-26T01:14:00Z"), Some(1_795_655_640));
-        assert_eq!(parse_rfc3339("2026-11-26T01:14:00.9Z"), Some(1_795_655_640));
-        assert_eq!(
-            parse_rfc3339("2026-11-26T01:14:00-06:00"),
-            Some(1_795_677_240)
-        );
-        for bad in [
-            "",
-            "yesterday",
-            "2026-13-01T00:00:00Z",
-            "2026-11-26T25:00:00Z",
-            "2026-11-26",
-        ] {
-            assert_eq!(parse_rfc3339(bad), None, "{bad}");
+    fn create_time_becomes_created_and_nonsense_leaves_it_unset() {
+        let created = |time: &str| ingest(json!({"createTime": time})).created;
+        assert_eq!(created("1970-01-01T00:00:00Z"), Some(0));
+        assert_eq!(created("2026-11-26T01:14:00Z"), Some(1_795_655_640));
+        assert_eq!(created("2026-11-26T01:14:00.9Z"), Some(1_795_655_640));
+        assert_eq!(created("2026-11-26T01:14:00-06:00"), Some(1_795_677_240));
+        assert_eq!(created("2026-11-26t01:14:00z"), Some(1_795_655_640));
+        for bad in ["", "yesterday", "2026-13-01T00:00:00Z", "2026-11-26"] {
+            assert_eq!(created(bad), None, "{bad}");
         }
+        assert_eq!(ingest(json!({})).created, None);
     }
 }

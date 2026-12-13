@@ -33,7 +33,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
 
-use crate::gateway::google::namespaced;
+use crate::gateway::ext::{namespaced, plain};
 use crate::gateway::types::{
     self, ContentBlock, FinishReason, IngestSource, MediaSource, ProviderExt, RawJson,
     ReasoningDetail, Role,
@@ -111,7 +111,7 @@ pub(crate) fn ingest_response(response: GenerateContentResponse) -> types::ChatR
             .and_then(|time| u64::try_from(time.timestamp()).ok()),
         completions,
         usage: usage_metadata.map(ingest_usage),
-        ext: namespaced(residue),
+        ext: namespaced(Protocol::Google, residue),
         source: Some(IngestSource {
             protocol: Protocol::Google,
             body,
@@ -174,11 +174,11 @@ fn ingest_candidate(candidate: Candidate, response_id: &str, position: usize) ->
         message: types::Message {
             role: Role::Assistant,
             content: blocks,
-            ext: namespaced(message_ext),
+            ext: namespaced(Protocol::Google, message_ext),
         },
         finish_reason: finish_reason_of(finish_reason.as_deref()),
         finish_reason_raw: finish_reason.unwrap_or_default(),
-        ext: namespaced(residue),
+        ext: namespaced(Protocol::Google, residue),
     }
 }
 
@@ -298,7 +298,7 @@ fn ingest_usage(usage: UsageMetadata) -> types::Usage {
         reasoning_tokens: thoughts_token_count.map(u64::from),
         cache_read_tokens: cached_content_token_count.map(u64::from),
         cache_write_tokens: None,
-        ext: namespaced(residue),
+        ext: namespaced(Protocol::Google, residue),
     }
 }
 
@@ -308,10 +308,6 @@ fn add(a: Option<u32>, b: Option<u32>) -> Option<u64> {
         (None, None) => None,
         _ => Some(u64::from(a.unwrap_or(0)) + u64::from(b.unwrap_or(0))),
     }
-}
-
-fn plain<T: serde::Serialize>(value: &T) -> Value {
-    serde_json::to_value(value).unwrap_or(Value::Null)
 }
 
 #[cfg(test)]

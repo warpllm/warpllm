@@ -29,13 +29,15 @@ use std::collections::HashMap;
 use serde_json::{Value, json};
 
 use crate::error::{Error, Result};
-use crate::gateway::google::{merged_ext, role_to_wire};
+use crate::gateway::ext::merged_ext;
+use crate::gateway::google::role_to_wire;
 use crate::gateway::types::{self, ContentBlock, MediaSource, RawJson, Role};
 use crate::protocol::UnknownFields;
 use crate::protocol::google::generate_content::types::{
     Blob, Content, FunctionCall, FunctionCallingConfig, FunctionDeclaration, FunctionResponse,
     GenerateContentRequest, GenerationConfig, Part, ThinkingConfig, Tool, ToolConfig,
 };
+use crate::types::Protocol;
 
 /// Fields this module sets itself. A copy riding the ext bag would serialize a
 /// second key beside the typed one, so the typed field wins and the copy goes.
@@ -55,7 +57,7 @@ pub(crate) fn render_request(
     provider: &str,
 ) -> Result<GenerateContentRequest> {
     ensure_renderable(request)?;
-    let mut unknown_fields = merged_ext(&request.ext, provider);
+    let mut unknown_fields = merged_ext(Protocol::Google, &request.ext, provider);
     for key in TYPED_KEYS {
         unknown_fields.remove(key);
     }

@@ -12,45 +12,7 @@
 pub(crate) mod api;
 pub(crate) mod error;
 
-use serde_json::Value;
-
-use crate::gateway::types::{ProviderExt, Role};
-use crate::protocol::UnknownFields;
-use crate::types::Protocol;
-
-/// Flattens the ext bags relevant to this render target: the protocol
-/// namespace first, overlaid by the provider's own. Other providers' (and other
-/// protocols') namespaces are ignored.
-///
-/// A near-copy of `anthropic::merged_ext`, deliberately not shared: see that
-/// function for why. Both `google` the protocol and `google` the provider are
-/// the same string, so the overlay is a no-op for that provider, and
-/// [`Protocol::may_read`] stops the symmetric leak from a provider named for
-/// another protocol.
-pub(crate) fn merged_ext(ext: &ProviderExt, provider: &str) -> UnknownFields {
-    let mut merged = UnknownFields::new();
-    for namespace in [Protocol::Google.as_str(), provider] {
-        if !Protocol::Google.may_read(namespace) {
-            continue;
-        }
-        if let Some(Value::Object(fields)) = ext.get(namespace) {
-            for (key, value) in fields {
-                merged.insert(key.clone(), value.clone());
-            }
-        }
-    }
-    merged
-}
-
-/// The inverse of [`merged_ext`] for this protocol's own namespace. An empty
-/// bag is omitted rather than stored as an empty object.
-pub(crate) fn namespaced(fields: UnknownFields) -> ProviderExt {
-    let mut ext = ProviderExt::new();
-    if !fields.is_empty() {
-        ext.insert(Protocol::Google.as_str().into(), Value::Object(fields));
-    }
-    ext
-}
+use crate::gateway::types::Role;
 
 /// Gateway role → Google's two-role vocabulary.
 ///
@@ -69,6 +31,9 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::gateway::ext::merged_ext;
+    use crate::gateway::types::ProviderExt;
+    use crate::types::Protocol;
 
     #[test]
     fn merged_ext_ignores_other_providers_and_protocols() {
@@ -77,7 +42,7 @@ mod tests {
         ext.insert("anthropic".into(), json!({"top_k": 40}));
         ext.insert("deepseek".into(), json!({"ds_only": 2}));
 
-        let merged = merged_ext(&ext, "google");
+        let merged = merged_ext(Protocol::Google, &ext, "google");
         assert_eq!(merged["safetySettings"], json!([]));
         assert!(merged.get("top_k").is_none());
         assert!(merged.get("ds_only").is_none());
@@ -88,7 +53,7 @@ mod tests {
         let mut ext = ProviderExt::new();
         ext.insert("anthropic".into(), json!({"top_k": 40}));
         ext.insert("google".into(), json!({"seed": 7}));
-        let merged = merged_ext(&ext, "anthropic");
+        let merged = merged_ext(Protocol::Google, &ext, "anthropic");
         assert!(merged.get("top_k").is_none());
         assert_eq!(merged["seed"], json!(7));
     }

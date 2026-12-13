@@ -19,52 +19,7 @@ pub(crate) mod api;
 pub(crate) mod error;
 mod provider_overrides;
 
-use serde_json::Value;
-
-use crate::gateway::types::{ProviderExt, Role};
-use crate::protocol::openai_compat::chat_completions::types::UnknownFields;
-use crate::types::Protocol;
-
-/// Flattens the ext bags relevant to this render target: the protocol
-/// namespace first (the target speaks it), overlaid by the provider's own
-/// namespace. Other providers' namespaces are ignored — a field meant for
-/// one provider never leaks into another.
-///
-/// And neither does another PROTOCOL's, which is a different claim and needs
-/// [`Protocol::may_read`] to hold: a provider is allowed to share its name with
-/// the protocol it defines, so a bag keyed `"anthropic"` may hold either
-/// Anthropic passthrough or Anthropic's own retained wire fields, and this
-/// renderer cannot tell them apart. Reading it would flatten a retained
-/// `content` block ARRAY in beside this protocol's typed `content` string.
-pub(crate) fn merged_ext(ext: &ProviderExt, provider: &str) -> UnknownFields {
-    let mut merged = UnknownFields::new();
-    for namespace in [Protocol::OpenAiCompat.as_str(), provider] {
-        if !Protocol::OpenAiCompat.may_read(namespace) {
-            continue;
-        }
-        if let Some(Value::Object(fields)) = ext.get(namespace) {
-            for (key, value) in fields {
-                merged.insert(key.clone(), value.clone());
-            }
-        }
-    }
-    merged
-}
-
-/// The inverse of [`merged_ext`] for the protocol's own namespace: untyped wire
-/// fields go in under this protocol's name, so a renderer for another protocol
-/// knows not to emit them. An empty bag is omitted rather than stored as an
-/// empty object.
-pub(crate) fn namespaced(fields: UnknownFields) -> ProviderExt {
-    let mut ext = ProviderExt::new();
-    if !fields.is_empty() {
-        ext.insert(
-            Protocol::OpenAiCompat.as_str().into(),
-            Value::Object(fields),
-        );
-    }
-    ext
-}
+use crate::gateway::types::Role;
 
 /// Wire role string → gateway role. Unrecognized roles (e.g. OpenAI's
 /// `"developer"`) map to the closest gateway role and return the raw
@@ -107,6 +62,10 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::gateway::ext::{merged_ext, namespaced};
+    use crate::gateway::types::ProviderExt;
+    use crate::protocol::openai_compat::chat_completions::types::UnknownFields;
+    use crate::types::Protocol;
 
     /// The isolation claim in [`merged_ext`]'s doc, at the function level: a
     /// field addressed to one provider must not reach another. `request.rs`
@@ -125,7 +84,7 @@ mod tests {
         );
         ext.insert("mistral".into(), json!({"mistral_only": true}));
 
-        let merged = merged_ext(&ext, "deepseek");
+        let merged = merged_ext(Protocol::OpenAiCompat, &ext, "deepseek");
         assert_eq!(
             merged["shared"],
             json!("from-provider"),
@@ -160,7 +119,7 @@ mod tests {
             json!({"system_fingerprint": "fp_1"}),
         );
 
-        let merged = merged_ext(&ext, Protocol::Anthropic.as_str());
+        let merged = merged_ext(Protocol::OpenAiCompat, &ext, Protocol::Anthropic.as_str());
         assert!(
             merged.get("content").is_none(),
             "Anthropic's retained content array reached an OpenAI render"
@@ -177,7 +136,7 @@ mod tests {
     fn merged_ext_is_empty_when_no_namespace_applies() {
         let mut ext = ProviderExt::new();
         ext.insert("mistral".into(), json!({"mistral_only": true}));
-        assert!(merged_ext(&ext, "deepseek").is_empty());
+        assert!(merged_ext(Protocol::OpenAiCompat, &ext, "deepseek").is_empty());
     }
 
     #[test]
@@ -185,7 +144,7 @@ mod tests {
         let mut fields = UnknownFields::new();
         fields.insert("seed".into(), json!(7));
 
-        let ext = namespaced(fields);
+        let ext = namespaced(Protocol::OpenAiCompat, fields);
         assert_eq!(ext[Protocol::OpenAiCompat.as_str()], json!({"seed": 7}));
     }
 
@@ -194,7 +153,7 @@ mod tests {
     /// the gateway form would stop comparing equal to a hand-built one.
     #[test]
     fn namespaced_omits_an_empty_bag() {
-        assert!(namespaced(UnknownFields::new()).is_empty());
+        assert!(namespaced(Protocol::OpenAiCompat, UnknownFields::new()).is_empty());
     }
 
     /// [`role_from_wire`] and [`role_to_wire`] are inverses over the roles the

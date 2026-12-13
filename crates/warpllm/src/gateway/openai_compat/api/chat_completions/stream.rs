@@ -26,7 +26,8 @@ use super::response::{
     ingest_usage, plain, render_finish_reason, render_usage, take_nullable_string, take_string,
     take_typed,
 };
-use crate::gateway::openai_compat::{merged_ext, namespaced, role_from_wire, role_to_wire};
+use crate::gateway::ext::{merged_ext, namespaced};
+use crate::gateway::openai_compat::{role_from_wire, role_to_wire};
 
 /// Permissive and infallible; the exhaustive destructures at every level make
 /// dropping a newly-typed wire field a compile error.
@@ -79,7 +80,7 @@ pub(crate) fn ingest_chunk(chunk: CreateChatCompletionStreamResponse) -> types::
         created: Some(created),
         completions: choices.into_iter().map(ingest_stream_choice).collect(),
         usage,
-        ext: namespaced(compat),
+        ext: namespaced(Protocol::OpenAiCompat, compat),
         source: Some(IngestSource {
             protocol: Protocol::OpenAiCompat,
             body,
@@ -105,7 +106,7 @@ fn ingest_stream_choice(choice: StreamChoice) -> types::CompletionDelta {
         delta: ingest_delta(delta),
         finish_reason: finish_reason.as_deref().map(FinishReason::from_raw),
         finish_reason_raw: finish_reason,
-        ext: namespaced(compat),
+        ext: namespaced(Protocol::OpenAiCompat, compat),
     }
 }
 
@@ -158,7 +159,7 @@ fn ingest_delta(delta: ChatCompletionStreamResponseDelta) -> types::MessageDelta
     types::MessageDelta {
         role,
         content: deltas,
-        ext: namespaced(compat),
+        ext: namespaced(Protocol::OpenAiCompat, compat),
     }
 }
 
@@ -291,7 +292,7 @@ pub(crate) fn render_chunk(
     provider: &str,
     ordinals: &mut ToolCallOrdinals,
 ) -> CreateChatCompletionStreamResponse {
-    let mut unknown_fields = merged_ext(&chunk.ext, provider);
+    let mut unknown_fields = merged_ext(Protocol::OpenAiCompat, &chunk.ext, provider);
     let object = take_string(&mut unknown_fields, "object")
         .unwrap_or_else(|| "chat.completion.chunk".to_string());
     // A stashed null and a typed total are the two ways `usage` can be
@@ -329,7 +330,7 @@ fn render_stream_choice(
     provider: &str,
     ordinals: &mut ToolCallOrdinals,
 ) -> StreamChoice {
-    let mut unknown_fields = merged_ext(&completion.ext, provider);
+    let mut unknown_fields = merged_ext(Protocol::OpenAiCompat, &completion.ext, provider);
     let index = unknown_fields
         .remove("index")
         .and_then(|v| v.as_u64())
@@ -393,7 +394,7 @@ fn render_delta(
     choice: u32,
     ordinals: &mut ToolCallOrdinals,
 ) -> ChatCompletionStreamResponseDelta {
-    let mut unknown_fields = merged_ext(&delta.ext, provider);
+    let mut unknown_fields = merged_ext(Protocol::OpenAiCompat, &delta.ext, provider);
     let role = match unknown_fields.remove("role") {
         Some(Value::String(raw)) => Some(raw),
         _ => delta.role.map(|role| role_to_wire(role).to_string()),
@@ -654,7 +655,7 @@ mod tests {
                         },
                         finish_reason: None,
                         finish_reason_raw: None,
-                        ext: namespaced(ext),
+                        ext: namespaced(Protocol::OpenAiCompat, ext),
                     }
                 })
                 .collect(),

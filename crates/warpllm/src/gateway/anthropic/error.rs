@@ -28,8 +28,7 @@ use std::time::Duration;
 use serde_json::Value;
 
 use crate::error::Error;
-use crate::gateway::error::{Classified, ErrorMapper, MatchesProtocol, classify};
-use crate::gateway::types::ProviderError;
+use crate::gateway::error::{Classified, Envelope, ErrorMapper, MatchesProtocol, envelope_error};
 
 /// Anthropic error bodies look like
 /// `{"type": "error", "error": {"type": …, "message": …}, "request_id": …}`.
@@ -48,31 +47,33 @@ pub(crate) fn error_from_body(
 ) -> Error {
     let parsed: Option<Value> = serde_json::from_str(body).ok();
     let error = parsed.as_ref().map(|v| &v["error"]);
-    let field = |name: &str| error.and_then(|e| e[name].as_str());
+    let field = |name: &str| error.and_then(|e| e[name].as_str()).map(str::to_string);
     // No provider on this protocol has a vocabulary of its own to consult; see
     // this module's docs on why there is no `provider_overrides` directory.
-    let classified = classify(&MatchesProtocol, &Anthropic, status, field("type"), None);
-    classified(Box::new(ProviderError {
+    envelope_error(
         provider,
         status,
-        message: field("message")
-            .map(str::to_string)
-            .unwrap_or_else(|| body.to_string()),
-        error_type: field("type").map(str::to_string),
-        // The field this protocol does not have. Left `None` rather than
-        // filled from `type`, which is the FAMILY and is already reported as
-        // one — copying it across would invent a per-failure slug Anthropic
-        // never sent and make the two fields look like corroboration.
-        provider_code: None,
-        retry_after,
-        request_id: request_id.or_else(|| {
-            parsed
-                .as_ref()
-                .and_then(|v| v["request_id"].as_str())
-                .map(str::to_string)
-        }),
-        raw_body: ProviderError::bounded(body),
-    }))
+        body,
+        &MatchesProtocol,
+        &Anthropic,
+        Envelope {
+            error_type: field("type"),
+            // The field this protocol does not have. Left `None` rather than
+            // filled from `type`, which is the FAMILY and is already reported
+            // as one: copying it across would invent a per-failure slug
+            // Anthropic never sent and make the two fields look like
+            // corroboration.
+            code: None,
+            message: field("message"),
+            request_id: request_id.or_else(|| {
+                parsed
+                    .as_ref()
+                    .and_then(|v| v["request_id"].as_str())
+                    .map(str::to_string)
+            }),
+            retry_after,
+        },
+    )
 }
 
 /// The error vocabulary every backend speaking this protocol shares.

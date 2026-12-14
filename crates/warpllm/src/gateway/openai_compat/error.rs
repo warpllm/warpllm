@@ -36,8 +36,7 @@ use std::time::Duration;
 use serde_json::Value;
 
 use crate::error::Error;
-use crate::gateway::error::{Classified, ErrorMapper, classify};
-use crate::gateway::types::ProviderError;
+use crate::gateway::error::{Classified, Envelope, ErrorMapper, envelope_error};
 use crate::protocol::openai_compat::error::{ErrorBody, ErrorClass, OpenAiError};
 
 /// OpenAI-compatible error bodies look like
@@ -55,26 +54,21 @@ pub(crate) fn error_from_body(
 ) -> Error {
     let parsed: Option<Value> = serde_json::from_str(body).ok();
     let error = parsed.as_ref().map(|v| &v["error"]);
-    let field = |name: &str| error.and_then(|e| e[name].as_str());
-    let classified = classify(
-        super::provider_overrides::error_mapper(provider),
-        &OpenAiCompat,
-        status,
-        field("type"),
-        field("code"),
-    );
-    classified(Box::new(ProviderError {
+    let field = |name: &str| error.and_then(|e| e[name].as_str()).map(str::to_string);
+    envelope_error(
         provider,
         status,
-        message: field("message")
-            .map(str::to_string)
-            .unwrap_or_else(|| body.to_string()),
-        error_type: field("type").map(str::to_string),
-        provider_code: field("code").map(str::to_string),
-        retry_after,
-        request_id,
-        raw_body: ProviderError::bounded(body),
-    }))
+        body,
+        super::provider_overrides::error_mapper(provider),
+        &OpenAiCompat,
+        Envelope {
+            error_type: field("type"),
+            code: field("code"),
+            message: field("message"),
+            request_id,
+            retry_after,
+        },
+    )
 }
 
 /// The error mapping every backend speaking this protocol shares.
@@ -351,6 +345,7 @@ pub(crate) fn to_openai(error: &Error) -> OpenAiError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gateway::types::ProviderError;
 
     fn classified(status: u16, body: &str) -> Error {
         error_from_body("demo", status, body, None, None)

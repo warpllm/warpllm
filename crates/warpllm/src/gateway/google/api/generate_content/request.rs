@@ -58,6 +58,15 @@ pub(crate) fn render_request(
 ) -> Result<GenerateContentRequest> {
     ensure_renderable(request)?;
     let mut unknown_fields = merged_ext(Protocol::Google, &request.ext, provider);
+    // A cache reference is a resource Google has to FIND, and an expired one
+    // answers 404 NOT_FOUND, which `gateway::google::error` reports as a missing
+    // model. That reading is true only while no request can carry one, so it
+    // is refused here; `a_cached_content_reference_cannot_reach_google` pins it.
+    if unknown_fields.contains_key("cachedContent") {
+        return Err(Error::NotImplemented(
+            "a cachedContent reference on the google renderer",
+        ));
+    }
     for key in TYPED_KEYS {
         unknown_fields.remove(key);
     }
@@ -872,6 +881,31 @@ mod tests {
             ext: ProviderExt::new(),
         }];
         assert!(matches!(refused(&req), Error::NotImplemented(_)));
+    }
+
+    /// What makes `404 => ModelNotFound` true, tested where the claim is made.
+    /// An expired cache answers with the same status and family, so the mapping
+    /// is honest only while a cache reference cannot be sent.
+    #[test]
+    fn a_cached_content_reference_cannot_reach_google() {
+        for bag in ["google", "other_provider"] {
+            let mut req = request(vec![text(Role::User, "hi")]);
+            req.ext.insert(
+                bag.into(),
+                json!({"cachedContent": "cachedContents/abc123"}),
+            );
+            let provider = if bag == "google" {
+                "google"
+            } else {
+                "other_provider"
+            };
+            let err = render_request(&req, provider).unwrap_err();
+            assert!(
+                matches!(err, Error::NotImplemented(_)),
+                "a cache reference reached the wire, so a 404 can no longer be \
+                 read as a missing MODEL: {err}"
+            );
+        }
     }
 
     #[test]

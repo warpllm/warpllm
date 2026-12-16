@@ -47,9 +47,9 @@
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::gateway::anthropic::{
-    cache_control, cache_hint, merged_ext, namespaced, role_from_wire, role_to_wire,
-};
+use crate::gateway::anthropic::{cache_control, cache_hint, role_from_wire, role_to_wire};
+use crate::gateway::ext::{merged_ext, namespaced};
+pub(super) use crate::gateway::ext::{object, plain};
 use crate::gateway::types::{
     self, ContentBlock, FinishReason, IngestSource, MediaSource, RawJson, ReasoningDetail,
 };
@@ -111,7 +111,7 @@ pub(crate) fn ingest_response(response: Message) -> types::ChatResponse {
             message: types::Message {
                 role,
                 content: content.iter().map(ingest_block).collect(),
-                ext: namespaced(message_ext),
+                ext: namespaced(Protocol::Anthropic, message_ext),
             },
             finish_reason: finish_reason(stop_reason.as_deref()),
             // A null `stop_reason` means the reply is still being generated,
@@ -122,7 +122,7 @@ pub(crate) fn ingest_response(response: Message) -> types::ChatResponse {
             ext: types::ProviderExt::new(),
         }],
         usage: Some(ingest_usage(usage)),
-        ext: namespaced(anthropic),
+        ext: namespaced(Protocol::Anthropic, anthropic),
         source: Some(IngestSource {
             protocol: Protocol::Anthropic,
             body,
@@ -348,7 +348,7 @@ pub(super) fn ingest_usage(usage: Usage) -> types::Usage {
         reasoning_tokens,
         cache_read_tokens,
         cache_write_tokens,
-        ext: namespaced(anthropic),
+        ext: namespaced(Protocol::Anthropic, anthropic),
     }
 }
 
@@ -397,14 +397,14 @@ fn restore_count(
 // dead for its OWN reason still warns.
 #[allow(dead_code)]
 pub(crate) fn render_response(response: &types::ChatResponse, provider: &str) -> Message {
-    let mut unknown_fields = merged_ext(&response.ext, provider);
+    let mut unknown_fields = merged_ext(Protocol::Anthropic, &response.ext, provider);
     // One reply, one completion — see this module's docs. A response carrying
     // several could only have come from a protocol with choices, and Anthropic
     // has no shape for the others; the first is the answer, and dropping the
     // rest is the whole of what "no multi-choice concept" costs.
     let completion = response.completions.first();
     let mut message_fields = completion
-        .map(|completion| merged_ext(&completion.message.ext, provider))
+        .map(|completion| merged_ext(Protocol::Anthropic, &completion.message.ext, provider))
         .unwrap_or_default();
     Message {
         id: response.id.clone(),
@@ -578,7 +578,7 @@ fn zero_usage() -> Usage {
 }
 
 fn render_usage(usage: &types::Usage, provider: &str) -> Usage {
-    let mut unknown_fields = merged_ext(&usage.ext, provider);
+    let mut unknown_fields = merged_ext(Protocol::Anthropic, &usage.ext, provider);
     let details = match unknown_fields.remove("output_tokens_details") {
         Some(Value::Object(mut residue)) => {
             if let Some(tokens) = usage.reasoning_tokens {
@@ -664,18 +664,6 @@ pub(super) fn take_typed<T: DeserializeOwned>(fields: &mut UnknownFields, key: &
     fields
         .remove(key)
         .and_then(|value| serde_json::from_value(value).ok())
-}
-
-/// Wire structs are plain serde data; serialization cannot fail.
-pub(super) fn plain<T: serde::Serialize>(value: &T) -> Value {
-    serde_json::to_value(value).expect("wire data serializes")
-}
-
-pub(super) fn object(value: Value) -> UnknownFields {
-    match value {
-        Value::Object(fields) => fields,
-        _ => UnknownFields::new(),
-    }
 }
 
 #[cfg(test)]

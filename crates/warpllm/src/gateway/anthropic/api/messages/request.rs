@@ -32,9 +32,8 @@
 use serde_json::Value;
 
 use crate::error::{Error, Result};
-use crate::gateway::anthropic::{
-    cache_control, merged_ext, namespaced, role_from_wire, role_to_wire,
-};
+use crate::gateway::anthropic::{cache_control, role_from_wire, role_to_wire};
+use crate::gateway::ext::{merged_ext, namespaced};
 use crate::gateway::types::{self, ContentBlock, IngestSource, MediaSource, RawJson, Role};
 use crate::protocol::UnknownFields;
 use crate::protocol::anthropic::messages::types::{
@@ -156,7 +155,7 @@ pub(crate) fn ingest_request(request: CreateMessageRequest, model: &str) -> type
         // true", per the vendor's own SDK — and a stricter compatible API
         // refuses the pair. A non-streamed request has no totals to ask for.
         stream_include_usage: stream.unwrap_or(false).then_some(true),
-        ext: namespaced(anthropic),
+        ext: namespaced(Protocol::Anthropic, anthropic),
         source: Some(IngestSource {
             protocol: Protocol::Anthropic,
             body,
@@ -228,7 +227,7 @@ fn ingest_message(message: InputMessage) -> types::Message {
             role
         },
         content: blocks,
-        ext: namespaced(anthropic),
+        ext: namespaced(Protocol::Anthropic, anthropic),
     }
 }
 
@@ -247,7 +246,7 @@ fn ingest_tool(tool: &Tool) -> types::ToolDef {
                 .as_ref()
                 .and_then(Option::as_ref)
                 .map(crate::gateway::anthropic::cache_hint),
-            ext: namespaced(custom.unknown_fields.clone()),
+            ext: namespaced(Protocol::Anthropic, custom.unknown_fields.clone()),
         },
         // A server tool: no arguments schema exists to translate, so it keeps
         // its name and carries the whole wire object in ext. That is what lets
@@ -263,7 +262,7 @@ fn ingest_tool(tool: &Tool) -> types::ToolDef {
             input_schema: Value::Null,
             strict: None,
             cache: None,
-            ext: namespaced(object(value.clone())),
+            ext: namespaced(Protocol::Anthropic, object(value.clone())),
         },
     }
 }
@@ -378,7 +377,7 @@ pub(crate) fn render_request(
     max_output_tokens: Option<u32>,
 ) -> Result<CreateMessageRequest> {
     ensure_renderable(request)?;
-    let mut unknown_fields = merged_ext(&request.ext, provider);
+    let mut unknown_fields = merged_ext(Protocol::Anthropic, &request.ext, provider);
     let params = &request.params;
     let (system, messages) = render_messages(&request.messages, provider)?;
     // Hoisted rather than inlined below: rendering a tool can fail, and `?` has
@@ -701,7 +700,7 @@ fn render_messages(
 /// Whether this message already carries the wire turn it came from, which is
 /// what makes it ineligible to be merged into a neighbour's.
 fn describes_a_whole_turn(message: &types::Message, provider: &str) -> bool {
-    merged_ext(&message.ext, provider).contains_key("content")
+    merged_ext(Protocol::Anthropic, &message.ext, provider).contains_key("content")
 }
 
 /// The leading system messages as the top-level parameter. A single plain text
@@ -738,7 +737,7 @@ fn render_system(messages: &[types::Message]) -> Result<Option<SystemPrompt>> {
 /// lose its residue, while still passing any test that only checked a single
 /// turn.
 fn render_turn(run: &[types::Message], provider: &str) -> Result<InputMessage> {
-    let mut unknown_fields = merged_ext(&run[0].ext, provider);
+    let mut unknown_fields = merged_ext(Protocol::Anthropic, &run[0].ext, provider);
     let role = match unknown_fields.remove("role") {
         Some(Value::String(raw)) => raw,
         _ => role_to_wire(run[0].role).to_string(),

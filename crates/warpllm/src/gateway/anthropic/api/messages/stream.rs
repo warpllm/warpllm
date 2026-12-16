@@ -69,7 +69,8 @@
 
 use serde_json::Value;
 
-use crate::gateway::anthropic::{merged_ext, namespaced, role_from_wire};
+use crate::gateway::anthropic::role_from_wire;
+use crate::gateway::ext::{merged_ext, namespaced};
 use crate::gateway::types::{self, ContentDelta};
 use crate::protocol::UnknownFields;
 use crate::protocol::anthropic::messages::types::{
@@ -217,7 +218,7 @@ fn ingest_message_start(
             delta: types::MessageDelta {
                 role: Some(gateway_role),
                 content: Vec::new(),
-                ext: namespaced(delta_ext),
+                ext: namespaced(Protocol::Anthropic, delta_ext),
             },
             finish_reason: None,
             finish_reason_raw: None,
@@ -228,7 +229,7 @@ fn ingest_message_start(
         // up every chunk's usage double-count the input against `message_delta`,
         // which reports the same totals again at the end.
         usage: None,
-        ext: namespaced(chunk_ext),
+        ext: namespaced(Protocol::Anthropic, chunk_ext),
         source: None,
     }
 }
@@ -388,10 +389,10 @@ fn ingest_message_delta(
             delta: types::MessageDelta::default(),
             finish_reason: raw.as_deref().map(|raw| finish_reason(Some(raw))),
             finish_reason_raw: raw,
-            ext: namespaced(completion_ext),
+            ext: namespaced(Protocol::Anthropic, completion_ext),
         }],
         usage: None,
-        ext: namespaced(chunk_ext),
+        ext: namespaced(Protocol::Anthropic, chunk_ext),
         source: None,
     }
 }
@@ -430,7 +431,7 @@ fn unknown_chunk(value: Value, state: &StreamState) -> types::ChatResponseChunk 
         created: None,
         completions: Vec::new(),
         usage: None,
-        ext: namespaced(chunk_ext),
+        ext: namespaced(Protocol::Anthropic, chunk_ext),
         source: None,
     }
 }
@@ -450,7 +451,7 @@ fn chunk(
                 // Sent once, on the chunk that opened the choice.
                 role: None,
                 content: vec![content],
-                ext: namespaced(block_ext),
+                ext: namespaced(Protocol::Anthropic, block_ext),
             },
             finish_reason: None,
             finish_reason_raw: None,
@@ -523,7 +524,7 @@ pub(crate) fn render_event(
     chunk: &types::ChatResponseChunk,
     provider: &str,
 ) -> Option<MessageStreamEvent> {
-    let mut chunk_ext = merged_ext(&chunk.ext, provider);
+    let mut chunk_ext = merged_ext(Protocol::Anthropic, &chunk.ext, provider);
     if let Some(event) = chunk_ext.remove("event") {
         return Some(MessageStreamEvent::Unknown(event));
     }
@@ -546,7 +547,7 @@ fn render_message_delta(
     mut chunk_ext: UnknownFields,
     provider: &str,
 ) -> MessageStreamEvent {
-    let mut completion_ext = merged_ext(&completion.ext, provider);
+    let mut completion_ext = merged_ext(Protocol::Anthropic, &completion.ext, provider);
     MessageStreamEvent::MessageDelta(MessageDeltaEvent {
         delta: WireMessageDelta {
             stop_reason: match completion.finish_reason_raw.clone() {
@@ -606,7 +607,7 @@ fn render_content_event(
     completion: &types::CompletionDelta,
     provider: &str,
 ) -> Option<MessageStreamEvent> {
-    let mut block_ext = merged_ext(&completion.delta.ext, provider);
+    let mut block_ext = merged_ext(Protocol::Anthropic, &completion.delta.ext, provider);
     let index = block_ext
         .remove("index")
         .and_then(|value| value.as_u64())

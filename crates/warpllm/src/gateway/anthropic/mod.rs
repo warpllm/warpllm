@@ -28,59 +28,9 @@
 pub(crate) mod api;
 pub(crate) mod error;
 
-use serde_json::Value;
-
-use crate::gateway::types::{CacheHint, ProviderExt, Role};
+use crate::gateway::types::{CacheHint, Role};
 use crate::protocol::UnknownFields;
 use crate::protocol::anthropic::messages::types::CacheControl;
-use crate::types::Protocol;
-
-/// Flattens the ext bags relevant to this render target: the protocol
-/// namespace first, overlaid by the provider's own. Other providers'
-/// namespaces are ignored — a field meant for one provider never leaks into
-/// another.
-///
-/// A near-copy of `openai_compat::merged_ext`, deliberately NOT a shared helper
-/// taking a [`Protocol`]. Generalizing working code to serve a second caller is
-/// a refactor of the first, and these two will diverge before they converge:
-/// this protocol has one provider today and the other has five. Revisit at the
-/// third.
-///
-/// One quirk this protocol has and that one does not: the protocol name and its
-/// only provider's name are the SAME string, so both loop passes read the same
-/// bag and the overlay is a no-op. That is what `ProviderExt`'s doc means by
-/// provider names shadowing protocol names being reserved — here the shadow is
-/// intended, since a field addressed to "anthropic" is addressed to both.
-///
-/// It is intended only HERE, though, which is why [`Protocol::may_read`] guards
-/// the loop rather than the shadow being left to the name alone: the same bag
-/// read by a renderer for another protocol is that protocol reaching into this
-/// one's residue. The guard is a no-op on this protocol's own name and stops
-/// the symmetric case, a provider named `openai_compat`.
-pub(crate) fn merged_ext(ext: &ProviderExt, provider: &str) -> UnknownFields {
-    let mut merged = UnknownFields::new();
-    for namespace in [Protocol::Anthropic.as_str(), provider] {
-        if !Protocol::Anthropic.may_read(namespace) {
-            continue;
-        }
-        if let Some(Value::Object(fields)) = ext.get(namespace) {
-            for (key, value) in fields {
-                merged.insert(key.clone(), value.clone());
-            }
-        }
-    }
-    merged
-}
-
-/// The inverse of [`merged_ext`] for this protocol's own namespace. An empty
-/// bag is omitted rather than stored as an empty object.
-pub(crate) fn namespaced(fields: UnknownFields) -> ProviderExt {
-    let mut ext = ProviderExt::new();
-    if !fields.is_empty() {
-        ext.insert(Protocol::Anthropic.as_str().into(), Value::Object(fields));
-    }
-    ext
-}
 
 /// Wire role string → gateway role, plus the raw spelling when it is one this
 /// protocol does not define.
@@ -147,6 +97,10 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::gateway::ext::{merged_ext, namespaced};
+    use crate::gateway::types::ProviderExt;
+    use crate::protocol::UnknownFields;
+    use crate::types::Protocol;
 
     /// The isolation claim in [`merged_ext`]'s doc, at the function level: a
     /// field addressed to one provider must not reach another.
@@ -160,7 +114,7 @@ mod tests {
         ext.insert("openai_compat".into(), json!({"seed": 7}));
         ext.insert("deepseek".into(), json!({"ds_only": 2}));
 
-        let merged = merged_ext(&ext, "anthropic");
+        let merged = merged_ext(Protocol::Anthropic, &ext, "anthropic");
         assert_eq!(merged["top_k"], json!(40));
         assert_eq!(merged["metadata"], json!({"user_id": "u1"}));
         assert!(
@@ -177,7 +131,10 @@ mod tests {
     fn the_shared_protocol_and_provider_name_reads_one_bag() {
         let mut ext = ProviderExt::new();
         ext.insert("anthropic".into(), json!({"top_k": 40}));
-        assert_eq!(merged_ext(&ext, "anthropic"), merged_ext(&ext, "other"));
+        assert_eq!(
+            merged_ext(Protocol::Anthropic, &ext, "anthropic"),
+            merged_ext(Protocol::Anthropic, &ext, "other")
+        );
     }
 
     /// The mirror of the openai_compat case: this renderer must not read that
@@ -193,7 +150,7 @@ mod tests {
         );
         ext.insert(Protocol::Anthropic.as_str().into(), json!({"top_k": 40}));
 
-        let merged = merged_ext(&ext, Protocol::OpenAiCompat.as_str());
+        let merged = merged_ext(Protocol::Anthropic, &ext, Protocol::OpenAiCompat.as_str());
         assert!(merged.get("seed").is_none());
         assert!(merged.get("content").is_none());
         assert_eq!(merged["top_k"], json!(40));
@@ -201,9 +158,12 @@ mod tests {
 
     #[test]
     fn namespaced_omits_an_empty_bag() {
-        assert!(namespaced(UnknownFields::new()).is_empty());
+        assert!(namespaced(Protocol::Anthropic, UnknownFields::new()).is_empty());
         assert_eq!(
-            namespaced(json!({"top_k": 40}).as_object().unwrap().clone())["anthropic"],
+            namespaced(
+                Protocol::Anthropic,
+                json!({"top_k": 40}).as_object().unwrap().clone()
+            )["anthropic"],
             json!({"top_k": 40})
         );
     }

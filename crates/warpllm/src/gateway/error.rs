@@ -21,6 +21,8 @@
 //! a backend that speaks `openai_compat` faithfully needs no Rust at all, and
 //! cannot silently lose the taxonomy by forgetting to write some.
 
+use std::time::Duration;
+
 use crate::error::Error;
 use crate::gateway::types::ProviderError;
 
@@ -86,6 +88,57 @@ pub(crate) trait ErrorMapper: Sync {
 pub(crate) struct MatchesProtocol;
 
 impl ErrorMapper for MatchesProtocol {}
+
+/// What a protocol read out of an error envelope: the fields every protocol
+/// shares, under the names `ProviderError` gives them.
+///
+/// Reading them is the protocol's job, because only a protocol knows the shape
+/// of its own envelope. Building the failure from them is not, and is
+/// [`envelope_error`]'s.
+#[derive(Debug, Default)]
+pub(crate) struct Envelope {
+    /// The failure's FAMILY: `type` on OpenAI and Anthropic, `status` on Google.
+    pub error_type: Option<String>,
+    /// The failure naming ITSELF, where the protocol has such a thing.
+    pub code: Option<String>,
+    /// `None` when the body is not an envelope, so the raw text stands in.
+    pub message: Option<String>,
+    /// Already merged with the response headers: a header wins, and a body
+    /// copy is the fallback where a protocol repeats one.
+    pub request_id: Option<String>,
+    pub retry_after: Option<Duration>,
+}
+
+/// Classifies one failure and builds it, for every protocol.
+///
+/// The step all three `error_from_body` functions had in common: classify
+/// against a provider's vocabulary and the protocol's, then wrap the result.
+pub(crate) fn envelope_error(
+    provider: &'static str,
+    status: u16,
+    body: &str,
+    provider_mapper: &dyn ErrorMapper,
+    protocol_mapper: &dyn ErrorMapper,
+    envelope: Envelope,
+) -> Error {
+    let classified = classify(
+        provider_mapper,
+        protocol_mapper,
+        status,
+        envelope.error_type.as_deref(),
+        envelope.code.as_deref(),
+    );
+    classified(Box::new(ProviderError {
+        provider,
+        status,
+        message: envelope.message.unwrap_or_else(|| body.to_string()),
+        error_type: envelope.error_type,
+        provider_code: envelope.code,
+        retry_after: envelope.retry_after,
+        request_id: envelope.request_id,
+        raw_body: ProviderError::bounded(body),
+    }))
+}
 
 /// Resolves one failure against a provider and the protocol it speaks,
 /// strongest signal first.

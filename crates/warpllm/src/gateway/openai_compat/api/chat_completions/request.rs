@@ -49,7 +49,8 @@ use crate::protocol::openai_compat::chat_completions::types::{
 use crate::types::Protocol;
 
 use super::response::{plain, take_nullable_string, take_string, take_typed};
-use crate::gateway::openai_compat::{merged_ext, namespaced, role_from_wire, role_to_wire};
+use crate::gateway::ext::{merged_ext, namespaced, object};
+use crate::gateway::openai_compat::{role_from_wire, role_to_wire};
 
 /// Permissive and infallible: capture, don't validate. `model` is the
 /// prefix-stripped name from `parse_model`; `stream` is resolved before
@@ -155,7 +156,7 @@ pub(crate) fn ingest_request(
         stream_include_usage: stream_options
             .flatten()
             .and_then(|options| options.include_usage),
-        ext: namespaced(compat),
+        ext: namespaced(Protocol::OpenAiCompat, compat),
         source: Some(IngestSource {
             protocol: Protocol::OpenAiCompat,
             body,
@@ -252,7 +253,7 @@ fn ingest_message(message: ChatCompletionRequestMessage) -> types::Message {
     types::Message {
         role,
         content: blocks,
-        ext: namespaced(compat),
+        ext: namespaced(Protocol::OpenAiCompat, compat),
     }
 }
 
@@ -368,7 +369,7 @@ fn ingest_tool(tool: &ChatCompletionTool) -> types::ToolDef {
             input_schema: function.parameters.clone().unwrap_or(Value::Null),
             strict: function.strict.flatten(),
             cache: None,
-            ext: namespaced(ext),
+            ext: namespaced(Protocol::OpenAiCompat, ext),
         },
         // A hosted tool (`{"type": "web_search"}`) or a custom one: no
         // arguments schema exists to translate. It keeps its `type` as a name
@@ -381,7 +382,7 @@ fn ingest_tool(tool: &ChatCompletionTool) -> types::ToolDef {
             input_schema: Value::Null,
             strict: None,
             cache: None,
-            ext: namespaced(object(plain(tool))),
+            ext: namespaced(Protocol::OpenAiCompat, object(plain(tool))),
         },
     }
 }
@@ -440,7 +441,7 @@ pub(crate) fn render_request(
     provider: &'static str,
 ) -> Result<CreateChatCompletionRequest> {
     ensure_renderable(request)?;
-    let mut unknown_fields = merged_ext(&request.ext, provider);
+    let mut unknown_fields = merged_ext(Protocol::OpenAiCompat, &request.ext, provider);
     let params = &request.params;
     // One gateway message can be several wire ones; see [`render_message`].
     let mut messages = Vec::with_capacity(request.messages.len());
@@ -609,7 +610,7 @@ fn render_message(
     message: &types::Message,
     provider: &str,
 ) -> Result<Vec<ChatCompletionRequestMessage>> {
-    let mut unknown_fields = merged_ext(&message.ext, provider);
+    let mut unknown_fields = merged_ext(Protocol::OpenAiCompat, &message.ext, provider);
     let role = match unknown_fields.remove("role") {
         Some(Value::String(raw)) => raw,
         _ => role_to_wire(message.role).to_string(),
@@ -903,13 +904,6 @@ fn render_response_format(format: &types::ResponseFormat) -> ChatCompletionRespo
             },
             unknown_fields: UnknownFields::new(),
         }),
-    }
-}
-
-fn object(value: Value) -> UnknownFields {
-    match value {
-        Value::Object(fields) => fields,
-        _ => UnknownFields::new(),
     }
 }
 
@@ -1964,7 +1958,7 @@ mod tests {
             messages: vec![types::Message {
                 role: Role::Tool,
                 content: vec![result("toolu_01"), result("toolu_02")],
-                ext: crate::gateway::openai_compat::namespaced(fields),
+                ext: namespaced(Protocol::OpenAiCompat, fields),
             }],
             ..Default::default()
         };

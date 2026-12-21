@@ -35,7 +35,7 @@ small. Pick the route that matches how much you want to change.
     client = OpenAI(base_url="http://localhost:8080/v1")
 
     completion = client.chat.completions.create(
-        model="openai/gpt-5-nano",
+        model="openai/gpt-6-luna",
         messages=[{"role": "user", "content": "Hello!"}],
     )
     ```
@@ -46,7 +46,7 @@ small. Pick the route that matches how much you want to change.
     const client = new OpenAI({ baseURL: 'http://localhost:8080/v1' })
 
     const completion = await client.chat.completions.create({
-      model: 'openai/gpt-5-nano',
+      model: 'openai/gpt-6-luna',
       messages: [{ role: 'user', content: 'Hello!' }],
     })
     ```
@@ -54,7 +54,7 @@ small. Pick the route that matches how much you want to change.
     </CodeGroup>
   </Step>
   <Step title="Prefix your model strings">
-    `gpt-5-nano` becomes `openai/gpt-5-nano`. This is the only change to the
+    `gpt-6-luna` becomes `openai/gpt-6-luna`. This is the only change to the
     request itself, and it is what buys you provider switching.
   </Step>
 </Steps>
@@ -92,7 +92,7 @@ small. Pick the route that matches how much you want to change.
 | `client.chat.completions.create(**request)` | `client.chat_completions(request)` |
 | `await client.chat.completions.create(request)` | `await client.chatCompletions(request)` |
 | Keyword arguments | One request mapping/object |
-| `model="gpt-5-nano"` | `model="openai/gpt-5-nano"` |
+| `model="gpt-6-luna"` | `model="openai/gpt-6-luna"` |
 | `completion.choices[0].message.content` | Python: `completion["choices"][0]["message"]["content"]` |
 
 <Note>

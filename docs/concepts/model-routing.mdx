@@ -9,7 +9,7 @@ routing decision: it picks the provider, its base URL, the environment variable
 holding its key, and the name sent upstream.
 
 ```json
-{ "model": "openai/gpt-5-nano" }
+{ "model": "openai/gpt-6-luna" }
 ```
 
 <CardGroup cols={3}>
@@ -17,7 +17,7 @@ holding its key, and the name sent upstream.
     `openai` — a host, its base URL, and one API-key variable.
   </Card>
   <Card title="Model" icon="cube">
-    `gpt-5-nano` — a routable name under that provider.
+    `gpt-6-luna` — a routable name under that provider.
   </Card>
   <Card title="Upstream name" icon="paper-plane">
     What actually goes on the wire, which may differ from warpllm's alias.
@@ -26,7 +26,7 @@ holding its key, and the name sent upstream.
 
 ## The prefix is required
 
-warpllm matches the **whole string** against its registry. A bare `gpt-5-nano`
+warpllm matches the **whole string** against its registry. A bare `gpt-6-luna`
 does not resolve, and neither does a name the registry has never heard of.
 
 <Warning>
@@ -36,8 +36,8 @@ does not resolve, and neither does a name the registry has never heard of.
 </Warning>
 
 ```python
-client.chat_completions({"model": "gpt-5-nano", ...})
-# warpllm.BadRequestError: invalid model string 'gpt-5-nano':
+client.chat_completions({"model": "gpt-6-luna", ...})
+# warpllm.BadRequestError: invalid model string 'gpt-6-luna':
 # no registered model spec
 ```
 
@@ -53,31 +53,31 @@ edit plus the key that provider needs.
 
 ```python Python
 # OpenAI — needs OPENAI_API_KEY
-client.chat_completions({"model": "openai/gpt-5-nano", "messages": messages})
+client.chat_completions({"model": "openai/gpt-6-luna", "messages": messages})
 
 # DeepSeek — needs DEEPSEEK_API_KEY
 client.chat_completions({"model": "deepseek/deepseek-v4-flash", "messages": messages})
 
 # Anthropic via OpenRouter — needs OPENROUTER_API_KEY
-client.chat_completions({"model": "openrouter/anthropic/claude-sonnet-4", "messages": messages})
+client.chat_completions({"model": "openrouter/anthropic/claude-sonnet-5.5", "messages": messages})
 ```
 
 ```ts TypeScript
 // OpenAI — needs OPENAI_API_KEY
-await client.chatCompletions({ model: 'openai/gpt-5-nano', messages })
+await client.chatCompletions({ model: 'openai/gpt-6-luna', messages })
 
 // DeepSeek — needs DEEPSEEK_API_KEY
 await client.chatCompletions({ model: 'deepseek/deepseek-v4-flash', messages })
 
 // Anthropic via OpenRouter — needs OPENROUTER_API_KEY
-await client.chatCompletions({ model: 'openrouter/anthropic/claude-sonnet-4', messages })
+await client.chatCompletions({ model: 'openrouter/anthropic/claude-sonnet-5.5', messages })
 ```
 
 </CodeGroup>
 
 A model name may contain further slashes after the provider prefix —
-`openrouter/anthropic/claude-sonnet-4` is the OpenRouter provider serving the
-`anthropic/claude-sonnet-4` slug.
+`openrouter/anthropic/claude-sonnet-5.5` is the OpenRouter provider serving the
+`anthropic/claude-sonnet-5.5` slug.
 
 ## Claude over Anthropic's own protocol
 
@@ -91,7 +91,7 @@ shape, and warpllm translates both ways.
 client.chat_completions({"model": "anthropic/claude-opus-5", "messages": messages})
 
 # The same model through OpenRouter — needs OPENROUTER_API_KEY
-client.chat_completions({"model": "openrouter/anthropic/claude-sonnet-4", "messages": messages})
+client.chat_completions({"model": "openrouter/anthropic/claude-sonnet-5.5", "messages": messages})
 ```
 
 Both routes work. Direct is one hop fewer and bills through Anthropic; the
@@ -206,7 +206,7 @@ against the routed model's window.
 ```rust
 use warpllm::fetch_model;
 
-let (provider, spec) = fetch_model("openai/gpt-5-nano")?;
+let (provider, spec) = fetch_model("openai/gpt-6-luna")?;
 
 println!("{} sends this upstream as {}", provider.name(), spec.model());
 if let Some(window) = spec.capabilities().max_input_tokens() {

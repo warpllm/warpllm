@@ -36,7 +36,7 @@ from warpllm import WarpLLM
 client = WarpLLM()
 
 completion = client.chat_completions({
-    "model": "openai/gpt-5-nano",
+    "model": "openai/gpt-6-luna",
     "messages": [{"role": "user", "content": "Hello!"}],
 })
 
@@ -51,7 +51,7 @@ import { WarpLLM } from '@warpllm/warpllm'
 const client = new WarpLLM()
 
 const completion = await client.chatCompletions({
-  model: 'openai/gpt-5-nano',
+  model: 'openai/gpt-6-luna',
   messages: [{ role: 'user', content: 'Hello!' }],
 })
 
@@ -70,7 +70,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let completion = client
         .chat_completions(CreateChatCompletionRequest {
-            model: "openai/gpt-5-nano".to_string(),
+            model: "openai/gpt-6-luna".to_string(),
             messages: vec![ChatCompletionRequestMessage {
                 role: "user".to_string(),
                 content: "Hello!".to_string(),
@@ -93,14 +93,14 @@ the provider needs and change the model string. Nothing else moves.
 
 | Model string | Key it needs |
 | --- | --- |
-| `openai/gpt-5-nano` | `OPENAI_API_KEY` |
+| `openai/gpt-6-luna` | `OPENAI_API_KEY` |
 | `deepseek/deepseek-v4-flash` | `DEEPSEEK_API_KEY` |
 | `kimi/kimi-k3` | `MOONSHOT_API_KEY` |
-| `opencode/glm-5.2` | `OPENCODE_API_KEY` |
-| `openrouter/anthropic/claude-sonnet-4` | `OPENROUTER_API_KEY` |
+| `opencode/glm-5.3` | `OPENCODE_API_KEY` |
+| `openrouter/anthropic/claude-sonnet-5.5` | `OPENROUTER_API_KEY` |
 
 The `provider/` prefix is required. warpllm matches the whole string against its
-roster, so a bare `gpt-5-nano` — or any name it doesn't know — is an error
+roster, so a bare `gpt-6-luna` — or any name it doesn't know — is an error
 rather than a guess at an upstream default.
 
 ### Narrowing a client to the providers it serves
@@ -215,17 +215,17 @@ This project is to lay out the most resilient open source productionization laye
 ## Status
 
 > [!IMPORTANT]
-> The published packages are **0.6.1**, which reaches Claude over Anthropic's
-> own protocol and lets one request name several models to fail over across.
-> It is **breaking in all three languages**: the client-wide `base_url` option
-> moved under each provider — `providers={"openai": {"base_url": ...}}` — and
-> eight retired model names left the roster. See the
-> [changelog](CHANGELOG.md) before upgrading from `0.5.x`.
+> The published packages are **0.7.0**, which refreshes the roster: OpenAI's
+> GPT-6.1 Terra through GPT-6.3 Astra, Claude Fable 5.2, Kimi K3.1 Pro, Mistral
+> Large 4, and OpenRouter's most-used slugs. It is **breaking in the roster
+> only**: 24 names their providers stopped serving left it, among them
+> `openai/gpt-5-nano`, the model every earlier example used. See the
+> [changelog](CHANGELOG.md) before upgrading from `0.6.x`.
 >
 > The OpenAI-compatible HTTP gateway has landed on `main` but is **not
 > released yet**.
 
-| | Released (0.6.1) | On `main` |
+| | Released (0.7.0) | On `main` |
 | --- | --- | --- |
 | OpenAI chat completions, non-streaming | Yes | Yes |
 | `provider/model` routing strings | Provider registry | Provider registry |

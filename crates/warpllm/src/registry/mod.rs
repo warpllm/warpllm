@@ -365,6 +365,7 @@ mod tests {
             vec![
                 "anthropic/claude-fable-5",
                 "anthropic/claude-fable-5-1",
+                "anthropic/claude-fable-5-2",
                 "anthropic/claude-haiku-4-5",
                 "anthropic/claude-haiku-5-5",
                 "anthropic/claude-opus-4-5",
@@ -373,30 +374,26 @@ mod tests {
                 "anthropic/claude-opus-4-8",
                 "anthropic/claude-opus-5",
                 "anthropic/claude-opus-5-5",
-                "anthropic/claude-sonnet-4-5",
                 "anthropic/claude-sonnet-4-6",
                 "anthropic/claude-sonnet-5",
                 "anthropic/claude-sonnet-5-5",
                 "deepseek/deepseek-flash",
                 "deepseek/deepseek-v4-flash",
                 "deepseek/deepseek-v4-pro",
-                "kimi/kimi-k2.6",
-                "kimi/kimi-k2.7-code",
-                "kimi/kimi-k2.7-code-highspeed",
                 "kimi/kimi-k3",
+                "kimi/kimi-k3.1-pro",
+                "kimi/kimi-k3.1-pro-highspeed",
                 "mistral/codestral-2508",
                 "mistral/ministral-14b-2512",
                 "mistral/ministral-3b-2512",
                 "mistral/ministral-8b-2512",
                 "mistral/mistral-large-2512",
+                "mistral/mistral-large-4-0",
                 "mistral/mistral-small-2603",
                 "openai/gpt-4.1",
                 "openai/gpt-4.1-mini",
                 "openai/gpt-4o",
                 "openai/gpt-4o-mini",
-                "openai/gpt-5",
-                "openai/gpt-5-mini",
-                "openai/gpt-5-nano",
                 "openai/gpt-5.1",
                 "openai/gpt-5.2",
                 "openai/gpt-5.4",
@@ -411,45 +408,41 @@ mod tests {
                 "openai/gpt-6-luna",
                 "openai/gpt-6-sol",
                 "openai/gpt-6.1-sol",
-                "openai/o3",
+                "openai/gpt-6.1-terra",
+                "openai/gpt-6.2-astra",
+                "openai/gpt-6.2-sol",
+                "openai/gpt-6.3-astra",
                 "opencode/big-pickle",
-                "opencode/deepseek-v4-flash",
-                "opencode/deepseek-v4-flash-vision-exp",
                 "opencode/deepseek-v4-pro",
                 "opencode/deepseek-v4.1-flash",
-                "opencode/exo-free",
-                "opencode/glm-5.1",
-                "opencode/glm-5.2",
                 "opencode/glm-5.3",
                 "opencode/glm-5.3-flash",
                 "opencode/kimi-k2.6",
-                "opencode/kimi-k2.7-code",
                 "opencode/kimi-k3",
-                "opencode/ling-3.0-flash-fin-free",
-                "opencode/ling-3.1-flash-free",
-                "opencode/longcat-2.5-preview-free",
-                "opencode/mimo-v2.5-free",
+                "opencode/kimi-k3.1-pro",
                 "opencode/mimo-v2.6-flash-free",
                 "opencode/minimax-m2.7",
                 "opencode/minimax-m3",
                 "opencode/mistral-large-4",
-                "opencode/nemotron-3-ultra-free",
                 "opencode/nemotron-3.5-lightning-free",
                 "opencode/qwen3.8-max",
-                "opencode/space-bunny-free",
-                "opencode/step-5-preview-free",
-                "openrouter/anthropic/claude-opus-4",
+                "openrouter/anthropic/claude-fable-5.2",
                 "openrouter/anthropic/claude-opus-5.5",
-                "openrouter/anthropic/claude-sonnet-4",
                 "openrouter/anthropic/claude-sonnet-5.5",
                 "openrouter/auto",
-                "openrouter/google/gemini-2.5-pro",
+                "openrouter/deepseek/deepseek-v4.1-flash",
+                "openrouter/deepseek/deepseek-v4.1-flash-1214",
                 "openrouter/google/gemini-3.1-pro-preview",
                 "openrouter/moonshotai/kimi-k2.6",
                 "openrouter/moonshotai/kimi-k2.7-code",
                 "openrouter/moonshotai/kimi-k3",
+                "openrouter/moonshotai/kimi-k3.1-pro",
                 "openrouter/openai/gpt-5.6",
+                "openrouter/openai/gpt-6-luna",
                 "openrouter/openai/gpt-6.1-sol",
+                "openrouter/openai/gpt-6.3-astra",
+                "openrouter/tencent/hy4-flash",
+                "openrouter/z-ai/glm-5.3-flash",
                 "openrouter/~deepseek/deepseek-v4-flash-latest",
             ]
         );
@@ -474,12 +467,12 @@ mod tests {
 
     #[test]
     fn resolves_openrouter() {
-        let (provider, model) = fetch_model("openrouter/anthropic/claude-sonnet-4").unwrap();
+        let (provider, model) = fetch_model("openrouter/anthropic/claude-sonnet-5.5").unwrap();
         assert_eq!(provider.name(), "openrouter");
         assert_eq!(provider.base_url(), "https://openrouter.ai/api/v1");
         assert_eq!(provider.env_api_key(), Some("OPENROUTER_API_KEY"));
         assert!(model.supports_api(Api::OpenAiCompatChatCompletions));
-        assert_eq!(model.model(), "anthropic/claude-sonnet-4");
+        assert_eq!(model.model(), "anthropic/claude-sonnet-5.5");
     }
 
     /// The shipped roster's announced retirements, as each provider's
@@ -488,7 +481,13 @@ mod tests {
     #[test]
     fn shipped_deprecations_carry_their_retirement_dates() {
         for (key, date) in [
-            ("anthropic/claude-sonnet-4-5", "2026-11-30"),
+            ("anthropic/claude-opus-4-5", "2027-01-22"),
+            ("mistral/codestral-2508", "2026-12-31"),
+            ("mistral/mistral-large-2512", "2027-04-30"),
+            ("openai/gpt-4.1", "2027-01-14"),
+            ("openai/gpt-4.1-mini", "2027-01-14"),
+            ("openai/gpt-4o", "2027-01-14"),
+            ("openai/gpt-4o-mini", "2027-01-14"),
             ("openai/gpt-5.1", "2027-04-01"),
             ("openai/gpt-5.4-nano", "2027-04-01"),
         ] {
@@ -524,8 +523,8 @@ mod tests {
         }
     }
 
-    /// OpenRouter's slugs are two segments (`anthropic/claude-sonnet-4`), and
-    /// the key's last-segment default would truncate one to `claude-sonnet-4`.
+    /// OpenRouter's slugs are two segments (`anthropic/claude-sonnet-5.5`), and
+    /// the key's last-segment default would truncate one to `claude-sonnet-5.5`.
     /// The `model:` field is what ships the FULL slug, so a key under
     /// `openrouter/` has to prove it carries an explicit model.
     #[test]
@@ -657,6 +656,24 @@ mod tests {
         for model_str in ["openai/gpt-5-pro", "deepseek/deepseek-v5", "openai/*"] {
             let msg = fetch_model(model_str).unwrap_err().to_string();
             assert!(msg.contains(model_str), "{msg}");
+            assert!(msg.contains("no registered model spec"), "{msg}");
+        }
+    }
+
+    /// A name removed because its provider stopped serving it fails HERE, as
+    /// an unregistered model, rather than as an upstream error after a billed
+    /// round trip. One per provider the 2026-12-21 sweep removed from.
+    #[test]
+    fn retired_models_are_no_longer_registered() {
+        for model_str in [
+            "anthropic/claude-sonnet-4-5",
+            "kimi/kimi-k2.6",
+            "openai/gpt-5-nano",
+            "openai/o3",
+            "opencode/glm-5.2",
+            "openrouter/anthropic/claude-sonnet-4",
+        ] {
+            let msg = fetch_model(model_str).unwrap_err().to_string();
             assert!(msg.contains("no registered model spec"), "{msg}");
         }
     }

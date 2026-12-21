@@ -89,6 +89,41 @@ fn openai_routes_gpt_6_astra() {
     });
 }
 
+/// The GPT-6.1 Terra, 6.2 and 6.3 entries are OpenAI's own names, like
+/// `gpt-6-astra` above, so each one's last segment is what goes on the wire.
+#[test]
+fn openai_routes_the_gpt_6_1_through_6_3_releases() {
+    for name in [
+        "gpt-6.1-terra",
+        "gpt-6.2-astra",
+        "gpt-6.2-sol",
+        "gpt-6.3-astra",
+    ] {
+        with_openai_key(async {
+            let server = MockServer::start().await;
+            Mock::given(method("POST"))
+                .and(path("/chat/completions"))
+                .and(header("authorization", "Bearer sk-test-openai"))
+                .respond_with(ResponseTemplate::new(200).set_body_json(openai_completion_body()))
+                .expect(1)
+                .mount(&server)
+                .await;
+
+            let key = format!("openai/{name}");
+            let completion = client_for(&server)
+                .chat_completions(request(&key))
+                .await
+                .unwrap();
+
+            assert_eq!(completion.model, key);
+
+            let sent: serde_json::Value =
+                serde_json::from_slice(&server.received_requests().await.unwrap()[0].body).unwrap();
+            assert_eq!(sent["model"], name);
+        });
+    }
+}
+
 #[test]
 fn unknown_request_fields_are_forwarded() {
     with_openai_key(async {

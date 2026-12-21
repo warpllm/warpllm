@@ -20,7 +20,7 @@ Tool calling uses the OpenAI shape: you send `tools`, the model answers with
   <Step title="Send tool definitions with the request">
     ```json
     {
-      "model": "openai/gpt-5-nano",
+      "model": "openai/gpt-6.2-sol",
       "messages": [{ "role": "user", "content": "What's the weather in Oslo?" }],
       "tools": [
         {
@@ -120,7 +120,7 @@ messages = [{"role": "user", "content": "What's the weather in Oslo?"}]
 
 while True:
     completion = client.chat_completions({
-        "model": "openai/gpt-5-nano",
+        "model": "openai/gpt-6.2-sol",
         "messages": messages,
         "tools": TOOLS,
     })
@@ -170,7 +170,7 @@ const messages: any[] = [{ role: 'user', content: "What's the weather in Oslo?" 
 
 for (;;) {
   const completion = await client.chatCompletions({
-    model: 'openai/gpt-5-nano',
+    model: 'openai/gpt-6.2-sol',
     messages,
     tools,
   })

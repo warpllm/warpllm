@@ -60,11 +60,14 @@ use warpllm::{
 /// Claude on the roster, which is the whole basis for the pick.
 const MODELS: [(&str, Cap); 5] = [
     (
-        "openai/gpt-5-nano",
+        "openai/gpt-6-luna",
         Cap::Unmodelled("max_completion_tokens"),
     ),
     ("deepseek/deepseek-v4-flash", Cap::Unmodelled("max_tokens")),
-    ("opencode/mimo-v2.5-free", Cap::Unmodelled("max_tokens")),
+    (
+        "opencode/mimo-v2.6-flash-free",
+        Cap::Unmodelled("max_tokens"),
+    ),
     (
         "openrouter/~deepseek/deepseek-v4-flash-latest",
         Cap::Unmodelled("max_tokens"),
@@ -121,7 +124,7 @@ async fn every_configured_provider_streams_chunks_warpllm_can_hold() {
         //
         // The cap is generous rather than tight, because it exists to bound a
         // runaway and not to shape the answer. 16 does not survive a reasoning
-        // model: the budget covers reasoning tokens too, so gpt-5-nano spent
+        // model: the budget covers reasoning tokens too, so gpt-6-luna spent
         // all of it thinking and finished on `length` with nothing to show.
         // The prompt is what keeps the reply short.
         match cap {

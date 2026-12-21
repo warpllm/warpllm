@@ -23,7 +23,7 @@ from openai import OpenAI
 client = OpenAI(base_url="http://localhost:8080/v1")
 
 completion = client.chat.completions.create(
-    model="openai/gpt-5-nano",
+    model="openai/gpt-6-luna",
     messages=[{"role": "user", "content": "Hello!"}],
 )
 
@@ -36,7 +36,7 @@ import OpenAI from 'openai'
 const client = new OpenAI({ baseURL: 'http://localhost:8080/v1' })
 
 const completion = await client.chat.completions.create({
-  model: 'openai/gpt-5-nano',
+  model: 'openai/gpt-6-luna',
   messages: [{ role: 'user', content: 'Hello!' }],
 })
 
@@ -47,7 +47,7 @@ console.log(completion.choices[0].message.content)
 curl http://localhost:8080/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "openai/gpt-5-nano",
+    "model": "openai/gpt-6-luna",
     "messages": [{"role": "user", "content": "Hello!"}]
   }'
 ```
@@ -71,7 +71,7 @@ already expects.
 
 ```python Python
 stream = client.chat.completions.create(
-    model="openai/gpt-5-nano",
+    model="openai/gpt-6-luna",
     messages=[{"role": "user", "content": "Count to five."}],
     stream=True,
 )
@@ -82,7 +82,7 @@ for chunk in stream:
 
 ```ts TypeScript
 const stream = await client.chat.completions.create({
-  model: 'openai/gpt-5-nano',
+  model: 'openai/gpt-6-luna',
   messages: [{ role: 'user', content: 'Count to five.' }],
   stream: true,
 })
@@ -96,7 +96,7 @@ for await (const chunk of stream) {
 curl -N http://localhost:8080/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "openai/gpt-5-nano",
+    "model": "openai/gpt-6-luna",
     "messages": [{"role": "user", "content": "Count to five."}],
     "stream": true
   }'
@@ -128,7 +128,7 @@ Continue, and similar. Two rules:
     `http://localhost:8080`.
   </Step>
   <Step title="Model strings keep the provider prefix">
-    `openai/gpt-5-nano`, not `gpt-5-nano`. A tool that hardcodes a bare model
+    `openai/gpt-6-luna`, not `gpt-6-luna`. A tool that hardcodes a bare model
     name will get a 400.
   </Step>
 </Steps>

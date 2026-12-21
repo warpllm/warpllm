@@ -5,7 +5,7 @@
 //! ```
 //!
 //! Model strings are `provider/model`. The prefix is required: the roster
-//! matches the whole string, so a bare `gpt-5-nano` is rejected rather than
+//! matches the whole string, so a bare `gpt-6-luna` is rejected rather than
 //! guessed at.
 //!
 //! The subscriber is what makes the client's provider discovery visible.
@@ -24,7 +24,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let completion = client
         .chat_completions(CreateChatCompletionRequest {
-            model: "openai/gpt-5-nano".to_string(),
+            model: "openai/gpt-6-luna".to_string(),
             messages: vec![
                 ChatCompletionRequestMessage::new("system", "You are a helpful assistant."),
                 ChatCompletionRequestMessage::new("user", "Hello!"),

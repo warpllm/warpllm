@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "warpllm gateway",
-    "version": "0.6.1",
+    "version": "0.7.0",
     "description": "The OpenAI-compatible HTTP surface of a self-hosted warpllm gateway. Model strings are `provider/model`; the prefix is required. The gateway authenticates upstream with its own provider keys from the environment and ignores the caller's Authorization header.",
     "license": {
       "name": "Apache-2.0",
@@ -30,14 +30,14 @@
                 "whole": {
                   "summary": "One whole reply",
                   "value": {
-                    "model": "openai/gpt-5-nano",
+                    "model": "openai/gpt-6-luna",
                     "messages": [{ "role": "user", "content": "Hello!" }]
                   }
                 },
                 "streamed": {
                   "summary": "Streamed",
                   "value": {
-                    "model": "openai/gpt-5-nano",
+                    "model": "openai/gpt-6-luna",
                     "messages": [{ "role": "user", "content": "Count to five." }],
                     "stream": true,
                     "stream_options": { "include_usage": true }
@@ -46,7 +46,7 @@
                 "tools": {
                   "summary": "With a tool definition",
                   "value": {
-                    "model": "openai/gpt-5-nano",
+                    "model": "openai/gpt-6-luna",
                     "messages": [{ "role": "user", "content": "Weather in Oslo?" }],
                     "tools": [
                       {
@@ -164,7 +164,7 @@
                     "version": {
                       "type": "string",
                       "description": "The warpllm version this gateway was built from.",
-                      "examples": ["0.6.1"]
+                      "examples": ["0.7.0"]
                     }
                   }
                 }
@@ -185,7 +185,7 @@
           "model": {
             "type": "string",
             "description": "A `provider/model` routing string. The prefix is required; an unlisted name is an error, never a guess.",
-            "examples": ["openai/gpt-5-nano", "deepseek/deepseek-v4-flash", "openrouter/anthropic/claude-sonnet-4"]
+            "examples": ["openai/gpt-6-luna", "deepseek/deepseek-v4-flash", "openrouter/anthropic/claude-sonnet-5.5"]
           },
           "messages": {
             "type": "array",
@@ -400,7 +400,7 @@
           "model": {
             "type": "string",
             "description": "Your `provider/model` routing string, not the upstream name.",
-            "examples": ["openai/gpt-5-nano"]
+            "examples": ["openai/gpt-6-luna"]
           },
           "choices": {
             "type": "array",
@@ -497,7 +497,7 @@
           "id": { "type": "string" },
           "object": { "type": "string", "examples": ["chat.completion.chunk"] },
           "created": { "type": "integer" },
-          "model": { "type": "string", "examples": ["openai/gpt-5-nano"] },
+          "model": { "type": "string", "examples": ["openai/gpt-6-luna"] },
           "choices": {
             "type": "array",
             "items": {

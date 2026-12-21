@@ -301,7 +301,7 @@ providers:
 
     ```python
     completion = client.chat_completions({
-        "model": "openai/gpt-5-nano",
+        "model": "openai/gpt-6-luna",
         "messages": [{"role": "user", "content": "Hello!"}],
     })
 
@@ -335,7 +335,7 @@ providers:
 
     ```ts
     const completion = await client.chatCompletions({
-      model: 'openai/gpt-5-nano',
+      model: 'openai/gpt-6-luna',
       messages: [{ role: 'user', content: 'Hello!' }],
     })
 
@@ -361,7 +361,7 @@ providers:
 
     let completion = client
         .chat_completions(CreateChatCompletionRequest {
-            model: "openai/gpt-5-nano".to_string(),
+            model: "openai/gpt-6-luna".to_string(),
             messages: vec![
                 ChatCompletionRequestMessage::new("system", "You are a helpful assistant."),
                 ChatCompletionRequestMessage::new("user", "Hello!"),
@@ -396,7 +396,7 @@ already have.
   <Tab title="Python">
     ```python
     stream = client.chat_completions({
-        "model": "openai/gpt-5-nano",
+        "model": "openai/gpt-6-luna",
         "messages": [{"role": "user", "content": "Count to five."}],
         "stream": True,
     })
@@ -426,7 +426,7 @@ already have.
   <Tab title="TypeScript">
     ```ts
     const stream = await client.chatCompletions({
-      model: 'openai/gpt-5-nano',
+      model: 'openai/gpt-6-luna',
       messages: [{ role: 'user', content: 'Count to five.' }],
       stream: true,
     })
@@ -465,7 +465,7 @@ already have.
     ```rust
     let mut stream = client
         .chat_completions_stream(CreateChatCompletionRequest {
-            model: "openai/gpt-5-nano".to_string(),
+            model: "openai/gpt-6-luna".to_string(),
             messages: vec![ChatCompletionRequestMessage::new("user", "Count to five.")],
             ..Default::default()
         })
@@ -701,13 +701,13 @@ retrying.
     ```rust
     use warpllm::{Api, fetch_model};
 
-    let (provider, model) = fetch_model("openai/gpt-5-nano")?;
+    let (provider, model) = fetch_model("openai/gpt-6-luna")?;
 
     provider.name();          // "openai"
     provider.base_url();      // "https://api.openai.com/v1"
     provider.env_api_key();   // Some("OPENAI_API_KEY")
 
-    model.model();                                   // "gpt-5-nano" — the wire name
+    model.model();                                   // "gpt-6-luna" — the wire name
     model.supports_api(Api::OpenAiCompatChatCompletions);
     model.deprecation_date();                        // Option<&str>
     model.capabilities().max_input_tokens();         // Option<u32>
@@ -777,7 +777,7 @@ provider omitted from one it sent as `null`.
     ```python
     import warpllm
 
-    warpllm.__version__   # "0.6.1"
+    warpllm.__version__   # "0.7.0"
     warpllm.version()     # the same string, from the native binary
     ```
   </Tab>
@@ -786,13 +786,13 @@ provider omitted from one it sent as `null`.
     ```ts
     import { version } from '@warpllm/warpllm'
 
-    console.log(version()) // "0.6.1"
+    console.log(version()) // "0.7.0"
     ```
   </Tab>
 
   <Tab title="Rust">
     ```rust
-    println!("{}", warpllm::version()); // "0.6.1"
+    println!("{}", warpllm::version()); // "0.7.0"
     ```
 
     warpllm emits through [`tracing`](https://docs.rs/tracing) and installs no

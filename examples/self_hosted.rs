@@ -10,7 +10,7 @@
 //! ```
 //!
 //! `warpllm.yaml` next door is the roster, and its comments are the tour. It is
-//! MERGED over warpllm's built-in one, so `openai/gpt-5-nano` still routes from
+//! MERGED over warpllm's built-in one, so `openai/gpt-6-luna` still routes from
 //! this same client — the second call proves it, and needs `OPENAI_API_KEY`.
 //!
 //! The subscriber is worth keeping here. Loading a roster logs what it found,
@@ -52,7 +52,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // The same client still reaches everything warpllm ships. A roster of your
     // own adds to the list; it does not replace it.
-    let shipped = client.chat_completions(hello("openai/gpt-5-nano")).await?;
+    let shipped = client.chat_completions(hello("openai/gpt-6-luna")).await?;
     println!(
         "{}",
         shipped.choices[0]

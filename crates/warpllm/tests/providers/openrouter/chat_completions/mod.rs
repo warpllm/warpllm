@@ -11,7 +11,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 /// extensions OpenRouter appends.
 fn openrouter_completion_body() -> Value {
     let mut body = openai_completion_body();
-    body["model"] = json!("anthropic/claude-sonnet-4");
+    body["model"] = json!("anthropic/claude-sonnet-5.5");
     body["provider"] = json!("StreamLake");
     body["usage"]["is_byok"] = json!(false);
     body["usage"]["cost"] = json!(6.1642e-7);
@@ -25,7 +25,7 @@ fn openrouter_completion_body() -> Value {
 /// the happy path proves routing only: OPENROUTER_API_KEY as bearer, the
 /// caller's string echoed back, and — unlike OpenAI or DeepSeek — the FULL
 /// two-segment slug on the wire. The key's last-segment default would
-/// truncate `anthropic/claude-sonnet-4` to `claude-sonnet-4`; the roster's
+/// truncate `anthropic/claude-sonnet-5.5` to `claude-sonnet-5.5`; the roster's
 /// explicit `model:` field is what ships it whole.
 #[test]
 fn openrouter_happy_path() {
@@ -40,18 +40,18 @@ fn openrouter_happy_path() {
             .await;
 
         let completion = client_for(&server)
-            .chat_completions(request("openrouter/anthropic/claude-sonnet-4"))
+            .chat_completions(request("openrouter/anthropic/claude-sonnet-5.5"))
             .await
             .unwrap();
 
         // Echoes the caller's provider-prefixed string, not the upstream name.
-        assert_eq!(completion.model, "openrouter/anthropic/claude-sonnet-4");
+        assert_eq!(completion.model, "openrouter/anthropic/claude-sonnet-5.5");
 
         let sent: serde_json::Value =
             serde_json::from_slice(&server.received_requests().await.unwrap()[0].body).unwrap();
         // The FULL slug ships upstream — the thing that makes an aggregator
         // entry different from a direct-provider one.
-        assert_eq!(sent["model"], "anthropic/claude-sonnet-4");
+        assert_eq!(sent["model"], "anthropic/claude-sonnet-5.5");
     });
 }
 
@@ -73,14 +73,14 @@ fn openrouter_extensions_round_trip_to_the_caller() {
             .await;
 
         let completion = client_for(&server)
-            .chat_completions(request("openrouter/anthropic/claude-sonnet-4"))
+            .chat_completions(request("openrouter/anthropic/claude-sonnet-5.5"))
             .await
             .unwrap();
 
         // Model echo aside; the explicit `"logprobs": null` reaches the
         // caller as the null it was sent as.
         let mut expected = body;
-        expected["model"] = json!("openrouter/anthropic/claude-sonnet-4");
+        expected["model"] = json!("openrouter/anthropic/claude-sonnet-5.5");
         assert_eq!(serde_json::to_value(&completion).unwrap(), expected);
     });
 }
@@ -100,7 +100,7 @@ fn openrouter_forwards_params_for_the_provider_to_judge() {
             .mount(&server)
             .await;
 
-        let mut req = request("openrouter/anthropic/claude-sonnet-4");
+        let mut req = request("openrouter/anthropic/claude-sonnet-5.5");
         req.temperature = Some(Some(3.0));
         req.unknown_fields
             .insert("provider".into(), json!("StreamLake"));
@@ -130,7 +130,7 @@ fn openrouter_errors_name_openrouter() {
             .await;
 
         let err = client_for(&server)
-            .chat_completions(request("openrouter/anthropic/claude-sonnet-4"))
+            .chat_completions(request("openrouter/anthropic/claude-sonnet-5.5"))
             .await
             .unwrap_err();
 

@@ -8,7 +8,7 @@ then point warpllm at a roster describing it. No key, no fork:
     python examples/self_hosted.py
 
 `warpllm.yaml` next door is the roster. It is MERGED over warpllm's built-in
-one, so `openai/gpt-5-nano` still routes from this same client — the last call
+one, so `openai/gpt-6-luna` still routes from this same client — the last call
 below proves it, and needs OPENAI_API_KEY set.
 """
 
@@ -31,7 +31,7 @@ print(completion["choices"][0]["message"]["content"])
 # adds to the list; it does not replace it.
 print(client.chat_completions(
     {
-        "model": "openai/gpt-5-nano",
+        "model": "openai/gpt-6-luna",
         "messages": [{"role": "user", "content": "Hello!"}],
     }
 )["choices"][0]["message"]["content"])

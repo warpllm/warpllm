@@ -18,7 +18,7 @@ from warpllm import WarpLLM
 client = WarpLLM()
 
 stream = client.chat_completions({
-    "model": "openai/gpt-5-nano",
+    "model": "openai/gpt-6-luna",
     "messages": [{"role": "user", "content": "Count to five."}],
     "stream": True,
 })
@@ -37,7 +37,7 @@ async def main() -> None:
     client = AsyncWarpLLM()
 
     stream = await client.chat_completions({
-        "model": "openai/gpt-5-nano",
+        "model": "openai/gpt-6-luna",
         "messages": [{"role": "user", "content": "Count to five."}],
         "stream": True,
     })
@@ -55,7 +55,7 @@ import { WarpLLM } from '@warpllm/warpllm'
 const client = new WarpLLM()
 
 const stream = await client.chatCompletions({
-  model: 'openai/gpt-5-nano',
+  model: 'openai/gpt-6-luna',
   messages: [{ role: 'user', content: 'Count to five.' }],
   stream: true,
 })
@@ -76,7 +76,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut stream = client
         .chat_completions_stream(CreateChatCompletionRequest {
-            model: "openai/gpt-5-nano".to_string(),
+            model: "openai/gpt-6-luna".to_string(),
             messages: vec![ChatCompletionRequestMessage::new("user", "Count to five.")],
             ..Default::default()
         })
@@ -112,7 +112,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     ```python
     stream = client.chat_completions_stream({
-        "model": "openai/gpt-5-nano",
+        "model": "openai/gpt-6-luna",
         "messages": messages,
     })
     ```
@@ -149,7 +149,7 @@ whole reply is `choices[].delta` in place of `choices[].message`.
   "id": "chatcmpl-...",
   "object": "chat.completion.chunk",
   "created": 1770000000,
-  "model": "openai/gpt-5-nano",
+  "model": "openai/gpt-6-luna",
   "choices": [
     {
       "index": 0,
@@ -186,7 +186,7 @@ Ask for it explicitly; providers do not send it by default.
 
 ```json
 {
-  "model": "openai/gpt-5-nano",
+  "model": "openai/gpt-6-luna",
   "messages": [{ "role": "user", "content": "Count to five." }],
   "stream": true,
   "stream_options": { "include_usage": true }

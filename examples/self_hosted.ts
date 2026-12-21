@@ -8,7 +8,7 @@
  *   node --experimental-strip-types examples/self_hosted.ts
  *
  * `warpllm.yaml` next door is the roster. It is MERGED over warpllm's built-in
- * one, so `openai/gpt-5-nano` still routes from this same client — the last
+ * one, so `openai/gpt-6-luna` still routes from this same client — the last
  * call below proves it, and needs OPENAI_API_KEY set.
  */
 
@@ -26,7 +26,7 @@ console.log(completion.choices[0].message.content)
 // The same client still reaches everything warpllm ships. A roster of your own
 // adds to the list; it does not replace it.
 const shipped = await client.chatCompletions({
-  model: 'openai/gpt-5-nano',
+  model: 'openai/gpt-6-luna',
   messages: [{ role: 'user', content: 'Hello!' }],
 })
 

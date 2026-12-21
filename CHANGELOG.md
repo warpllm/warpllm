@@ -8,7 +8,19 @@ Versions follow [semantic versioning](https://semver.org). While the project is
 pre-1.0, a breaking change bumps the MINOR number: `0.1.x` and `0.2.x` are
 incompatible, and `^0.1` will not upgrade you into one.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-21
+
+A roster refresh, and Claude on Google Cloud. What makes this a MINOR release is
+the roster: 24 names were removed because their providers have stopped serving
+them, or (Kimi's K2 line) will within days and already refuse new accounts.
+Nothing in the client API changed.
+
+**Moving off a removed name.** `openai/gpt-5-nano` is the one most callers will
+meet: every earlier example used it, and OpenAI shut it down on 2026-12-11.
+OpenAI names `openai/gpt-6-luna` as its replacement, and every example and guide
+now uses it. One caveat on chat completions, from OpenAI's model page:
+`gpt-6-luna` calls tools only with `reasoning_effort: "none"`, so the
+tool-calling guide uses `openai/gpt-6.2-sol` instead.
 
 ### Added
 
@@ -37,6 +49,45 @@ incompatible, and `^0.1` will not upgrade you into one.
 
   Until Gemini on Vertex lands (#35), `vertex_ai`, with a `vertex:` block or a plain `base_url`, may
   list only Anthropic surfaces.
+- Roster, chosen by what is current and what is most used. OpenRouter's weekly
+  token rankings on 2026-12-21 are the usage signal:
+  - `openai/gpt-6.1-terra`, `gpt-6.2-astra`, `gpt-6.2-sol` and `gpt-6.3-astra`,
+    OpenAI's flagship since 2026-12-11.
+  - `anthropic/claude-fable-5-2`.
+  - `kimi/kimi-k3.1-pro` and `kimi-k3.1-pro-highspeed`.
+  - `mistral/mistral-large-4-0`.
+  - `opencode/kimi-k3.1-pro`.
+  - On OpenRouter: `deepseek/deepseek-v4.1-flash` and its `-1214` checkpoint
+    (the two most-used slugs there), `z-ai/glm-5.3-flash`,
+    `anthropic/claude-fable-5.2`, `openai/gpt-6-luna`, `openai/gpt-6.3-astra`,
+    `tencent/hy4-flash` and `moonshotai/kimi-k3.1-pro`.
+- `deprecation_date` on the models whose retirement has been announced. They
+  keep routing until then: `anthropic/claude-opus-4-5` (2027-01-22); the
+  `openai/gpt-4o` and `gpt-4.1` families (2027-01-14); and
+  `mistral/codestral-2508` (2026-12-31) and `mistral/mistral-large-2512`
+  (2027-04-30).
+
+### Changed — breaking
+
+- **24 roster names were removed**, each one already failing upstream or
+  about to. Naming one is now an unregistered-model error before any request,
+  rather than an upstream failure after one.
+  - OpenAI: `gpt-5`, `gpt-5-mini`, `gpt-5-nano` and `o3`, shut down
+    2026-12-11. OpenAI's named replacements are `gpt-6.2-sol`,
+    `gpt-6.1-terra`, `gpt-6-luna` and `gpt-6.2-sol`.
+  - Anthropic: `claude-sonnet-4-5`, retired 2026-11-30. The replacement is
+    `claude-sonnet-5-5`.
+  - Kimi: `kimi-k2.6`, `kimi-k2.7-code` and `kimi-k2.7-code-highspeed`. They
+    are closed to accounts registered after November 1 and retire by the end
+    of December. The replacements are `kimi-k3` and `kimi-k3.1-pro`.
+  - OpenRouter: `anthropic/claude-opus-4`, `anthropic/claude-sonnet-4` and
+    `google/gemini-2.5-pro`, which have no endpoints left.
+  - OpenCode Zen: `deepseek-v4-flash`, `deepseek-v4-flash-vision-exp`,
+    `exo-free`, `glm-5.1`, `glm-5.2`, `kimi-k2.7-code`,
+    `ling-3.0-flash-fin-free`, `ling-3.1-flash-free`,
+    `longcat-2.5-preview-free`, `mimo-v2.5-free`, `nemotron-3-ultra-free`,
+    `space-bunny-free` and `step-5-preview-free`. Each was deprecated by Zen
+    or withdrawn from its catalog.
 
 ## [0.6.1] - 2026-10-13
 
@@ -760,6 +811,7 @@ environment is not supported. The OpenAI-compatible HTTP gateway
 Early SDK releases serving OpenAI chat completions only, before the provider
 registry existed. See the [release tags](https://github.com/warpllm/warpllm/tags).
 
+[0.7.0]: https://github.com/warpllm/warpllm/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/warpllm/warpllm/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/warpllm/warpllm/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/warpllm/warpllm/compare/v0.4.0...v0.5.0

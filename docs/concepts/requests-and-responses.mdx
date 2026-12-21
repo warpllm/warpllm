@@ -16,7 +16,7 @@ Only `model` and `messages` are required.
 
 ```python Python
 completion = client.chat_completions({
-    "model": "openai/gpt-5-nano",
+    "model": "openai/gpt-6-luna",
     "messages": [
         {"role": "system", "content": "You are terse."},
         {"role": "user", "content": "Why is the sky blue?"},
@@ -28,7 +28,7 @@ completion = client.chat_completions({
 
 ```ts TypeScript
 const completion = await client.chatCompletions({
-  model: 'openai/gpt-5-nano',
+  model: 'openai/gpt-6-luna',
   messages: [
     { role: 'system', content: 'You are terse.' },
     { role: 'user', content: 'Why is the sky blue?' },
@@ -43,7 +43,7 @@ use warpllm::{ChatCompletionRequestMessage, CreateChatCompletionRequest};
 
 let completion = client
     .chat_completions(CreateChatCompletionRequest {
-        model: "openai/gpt-5-nano".to_string(),
+        model: "openai/gpt-6-luna".to_string(),
         messages: vec![
             ChatCompletionRequestMessage::new("system", "You are terse."),
             ChatCompletionRequestMessage::new("user", "Why is the sky blue?"),
@@ -121,7 +121,7 @@ yet is still usable today.
 
 ```python Python
 client.chat_completions({
-    "model": "openai/gpt-5-nano",
+    "model": "openai/gpt-6-luna",
     "messages": messages,
     "seed": 7,  # not modeled — forwarded as-is
 })
@@ -129,7 +129,7 @@ client.chat_completions({
 
 ```ts TypeScript
 await client.chatCompletions({
-  model: 'openai/gpt-5-nano',
+  model: 'openai/gpt-6-luna',
   messages,
   seed: 7, // not modeled — forwarded as-is
 })
@@ -175,7 +175,7 @@ A non-streamed call returns one whole completion.
   "id": "chatcmpl-...",
   "object": "chat.completion",
   "created": 1770000000,
-  "model": "openai/gpt-5-nano",
+  "model": "openai/gpt-6-luna",
   "choices": [
     {
       "index": 0,
@@ -197,7 +197,7 @@ A non-streamed call returns one whole completion.
 
 <Info>
   `model` in the response is **warpllm's routing string**, not the upstream
-  name. A reply to `openrouter/anthropic/claude-sonnet-4` says exactly that, so
+  name. A reply to `openrouter/anthropic/claude-sonnet-5.5` says exactly that, so
   a log line identifies the route you asked for.
 </Info>
 

@@ -43,7 +43,7 @@ non-root user.
     ```
 
     ```json
-    { "status": "ok", "version": "0.6.1" }
+    { "status": "ok", "version": "0.7.0" }
     ```
   </Step>
 </Steps>
@@ -95,7 +95,7 @@ services:
 curl http://localhost:8080/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "openai/gpt-5-nano",
+    "model": "openai/gpt-6-luna",
     "messages": [{"role": "user", "content": "Hello!"}]
   }'
 ```
@@ -104,7 +104,7 @@ curl http://localhost:8080/v1/chat/completions \
 curl -N http://localhost:8080/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "openai/gpt-5-nano",
+    "model": "openai/gpt-6-luna",
     "messages": [{"role": "user", "content": "Count to five."}],
     "stream": true
   }'

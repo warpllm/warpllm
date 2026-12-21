@@ -14,7 +14,7 @@ fn openrouter_key_resolves_per_provider() {
     temp_env::with_var("OPENROUTER_API_KEY", Some("sk-openrouter-env"), || {
         runtime.block_on(async {
             // 1. OpenRouter requests use OPENROUTER_API_KEY as bearer, and the
-            //    full slug (`anthropic/claude-sonnet-4`) goes upstream, not the
+            //    full slug (`anthropic/claude-sonnet-5.5`) goes upstream, not the
             //    key's last segment.
             let server = MockServer::start().await;
             Mock::given(method("POST"))
@@ -35,13 +35,13 @@ fn openrouter_key_resolves_per_provider() {
             })
             .unwrap();
             client
-                .chat_completions(request("openrouter/anthropic/claude-sonnet-4"))
+                .chat_completions(request("openrouter/anthropic/claude-sonnet-5.5"))
                 .await
                 .unwrap();
 
             let sent = &server.received_requests().await.unwrap()[0];
             let body: serde_json::Value = serde_json::from_slice(&sent.body).unwrap();
-            assert_eq!(body["model"], "anthropic/claude-sonnet-4");
+            assert_eq!(body["model"], "anthropic/claude-sonnet-5.5");
         });
     });
 
@@ -56,7 +56,7 @@ fn openrouter_key_resolves_per_provider() {
                 //    key errors at request time, naming OpenRouter's env var.
                 let client = Client::new(ClientConfig::default()).unwrap();
                 let err = client
-                    .chat_completions(request("openrouter/anthropic/claude-sonnet-4"))
+                    .chat_completions(request("openrouter/anthropic/claude-sonnet-5.5"))
                     .await
                     .unwrap_err();
                 match err {

@@ -13,7 +13,7 @@ The loosest form: valid JSON, shape unconstrained.
 
 ```json
 {
-  "model": "openai/gpt-5-nano",
+  "model": "openai/gpt-6-luna",
   "messages": [
     { "role": "system", "content": "Reply with JSON." },
     { "role": "user", "content": "Oslo's population and country." }
@@ -37,7 +37,7 @@ The strict form: the reply conforms to a schema you supply.
 
 ```python Python
 completion = client.chat_completions({
-    "model": "openai/gpt-5-nano",
+    "model": "openai/gpt-6-luna",
     "messages": [{"role": "user", "content": "Oslo's population and country."}],
     "response_format": {
         "type": "json_schema",
@@ -63,7 +63,7 @@ facts = json.loads(completion["choices"][0]["message"]["content"])
 
 ```ts TypeScript
 const completion = await client.chatCompletions({
-  model: 'openai/gpt-5-nano',
+  model: 'openai/gpt-6-luna',
   messages: [{ role: 'user', content: "Oslo's population and country." }],
   response_format: {
     type: 'json_schema',

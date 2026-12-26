@@ -80,6 +80,11 @@ jobs:
       - name: Test
         working-directory: bindings/python
         run: uv run pytest
+      # scripts/roster_drift.py otherwise runs only on its daily schedule, so a
+      # change that broke it, or a roster entry it cannot name, would surface
+      # as a red cron days later instead of on the pull request.
+      - name: Roster drift check tests
+        run: uv run --no-project --with pyyaml==6.0.5 --with pytest==9.2.0 pytest scripts/test_roster_drift.py
 
   # The bindings' request and response types are generated from the Rust
   # boundary DTOs and committed. Committed generated files rot silently: every

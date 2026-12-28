@@ -32,6 +32,9 @@ echo "==> node"
 echo "==> python"
 (cd bindings/python && uv run --with maturin maturin develop --uv && uv run pytest)
 
+echo "==> roster drift check"
+uv run --no-project --with pyyaml==6.0.5 --with pytest==9.2.0 pytest -q scripts/test_roster_drift.py
+
 echo "==> generated types"
 # Codegen is a writer, so drift shows up as changed files rather than an exit
 # code. Compare the generated trees BEFORE and AFTER the run — comparing

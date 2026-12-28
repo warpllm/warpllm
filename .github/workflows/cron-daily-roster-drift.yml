@@ -1,0 +1,120 @@
+# Daily check that every roster entry still answers upstream (#69, first half).
+#
+# A registered model resolves and sends requests until someone removes it, so
+# a provider retiring one breaks every caller silently. `openai/gpt-5-nano`, the
+# README quickstart model, failed every new user's first request for ten days
+# that way. scripts/roster_drift.py compares the roster against each
+# provider's /models list and against its own `deprecation_date`s.
+#
+# Findings go onto one standing "Roster drift found" issue, edited in place,
+# the same way the weekly mutants job does it. A comment, the part that pages
+# watchers, is added only when the findings change. A clean run closes the
+# issue. Findings do not fail the job. A source that cannot be read does,
+# because a check that cannot see must not pass as clean.
+#
+# First-party model lists need each provider's API key as a repository secret,
+# under the roster's `env_api_key` name. Listing models costs nothing. A
+# provider without its secret is reported as unchecked in the run summary
+# and the issue, never as healthy. OpenRouter and OpenCode need no key.
+name: Daily roster drift
+on:
+  schedule:
+    # 06:00 UTC: after providers' overnight list updates, before the US day.
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  roster-drift:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.10"
+      - name: Install uv
+        run: python -m pip install uv==0.9.13
+
+      # The provider keys are exposed to this step alone, and pyyaml is pinned:
+      # an unpinned dependency here would be unreviewed code running beside them.
+      - name: Check the roster against upstream
+        id: check
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          MOONSHOT_API_KEY: ${{ secrets.MOONSHOT_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          status=0
+          uv run --no-project --with pyyaml==6.0.5 scripts/roster_drift.py \
+            --out "$RUNNER_TEMP/findings.md" 2> "$RUNNER_TEMP/coverage.txt" || status=$?
+          {
+            echo "### Coverage"
+            sed 's/^/- /' "$RUNNER_TEMP/coverage.txt"
+            echo
+            cat "$RUNNER_TEMP/findings.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$status" in
+            0 | 1 | 2) echo "status=$status" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::roster_drift.py crashed with exit code $status"; exit "$status" ;;
+          esac
+
+      - name: Report drift
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STATUS: ${{ steps.check.outputs.status }}
+          TITLE: Roster drift found
+        run: |
+          existing=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
+
+          if [ "$STATUS" = 0 ]; then
+            if [ -n "$existing" ]; then
+              gh issue close "$existing" --comment "No drift found in [this run]($RUN_URL)."
+            fi
+            echo "Roster matches upstream"
+            exit 0
+          fi
+
+          findings="$RUNNER_TEMP/findings.md"
+          body="$RUNNER_TEMP/body.md"
+          digest=$(sha256sum "$findings" | cut -d " " -f 1)
+          {
+            cat "$findings"
+            echo "Each fix is a roster edit in \`crates/warpllm/src/registry/specs.yaml\`. Removing an entry is a breaking change."
+            echo
+            echo "<details><summary>Coverage</summary>"
+            echo
+            sed 's/^/- /' "$RUNNER_TEMP/coverage.txt"
+            echo
+            echo "</details>"
+            echo
+            echo "From [this run]($RUN_URL) of \`scripts/roster_drift.py\`."
+            echo "<!-- findings-digest: $digest -->"
+          } > "$body"
+
+          if [ -z "$existing" ]; then
+            gh issue create --title "$TITLE" --body-file "$body"
+          else
+            previous=$(gh issue view "$existing" --json body --jq ".body" \
+              | sed -n "s/.*findings-digest: \([0-9a-f]*\).*/\1/p")
+            gh issue edit "$existing" --body-file "$body"
+            if [ "$digest" != "$previous" ]; then
+              gh issue comment "$existing" --body "The findings changed in [this run]($RUN_URL); the issue body above is up to date."
+            fi
+          fi
+
+      # Last, so a broken source still gets its findings reported first.
+      - name: Fail on an unreadable source
+        if: steps.check.outputs.status == '2'
+        run: |
+          echo "::error::A provider's model list could not be read; see the run summary."
+          exit 1

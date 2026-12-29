@@ -42,28 +42,21 @@ def run(registry, fetch, env=None):
 
 
 class TestDeprecationDates:
-    @pytest.mark.parametrize(
-        ("date", "expected"),
-        [
-            ("2026-12-26", "retired 2026-12-26"),
-            ("2026-12-01", "retired 2026-12-01"),
-            ("2026-12-31", "retires 2026-12-31"),
-            ("2027-01-25", "retires 2027-01-25"),
-        ],
-    )
-    def test_a_passed_or_near_date_is_a_finding(self, date, expected):
+    @pytest.mark.parametrize("date", ["2026-12-26", "2026-12-01"])
+    def test_a_date_that_has_arrived_is_a_removal(self, date):
         registry = roster(ex=provider({"ex/m": {"deprecation_date": date}}))
-        findings, _, _ = run(registry, serving("m"))
-        assert len(findings) == 1 and expected in findings[0]
+        assert run(registry, serving("m"))[0] == [f"- `ex/m`: retired on {date}."]
 
-    def test_a_date_past_the_warning_window_is_quiet(self):
-        registry = roster(ex=provider({"ex/m": {"deprecation_date": "2027-01-26"}}))
+    @pytest.mark.parametrize("date", ["2026-12-27", "2027-01-14"])
+    def test_a_retirement_still_to_come_is_not_reported(self, date):
+        # Only what is actionable today: until its day, the entry still works.
+        registry = roster(ex=provider({"ex/m": {"deprecation_date": date}}))
         assert run(registry, serving("m")) == ([], ["ex: 1 entries checked against 1 listed names"], [])
 
     def test_dates_are_checked_even_when_the_list_cannot_be(self):
         registry = roster(ex=provider({"ex/m": {"deprecation_date": "2026-12-11"}}))
         findings, coverage, _ = run(registry, serving("m"), env={})
-        assert "retired 2026-12-11" in findings[0]
+        assert findings == ["- `ex/m`: retired on 2026-12-11."]
         assert coverage == ["ex: model list not checked, EXAMPLE_API_KEY is not set"]
 
 
@@ -71,7 +64,7 @@ class TestModelList:
     def test_an_entry_missing_upstream_is_a_finding(self):
         registry = roster(ex=provider({"ex/gone": {}, "ex/here": {}}))
         findings, _, _ = run(registry, serving("here"))
-        assert findings == ["- `ex/gone`: `gone` is no longer in the provider's model list."]
+        assert findings == ["- `ex/gone`: `gone` is no longer in ex's model list."]
 
     def test_the_wire_name_is_what_is_matched(self):
         registry = roster(ex=provider({"ex/alias": {"model": "alias-20261101"}}))

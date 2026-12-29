@@ -4,7 +4,8 @@
 # a provider retiring one breaks every caller silently. `openai/gpt-5-nano`, the
 # README quickstart model, failed every new user's first request for ten days
 # that way. scripts/roster_drift.py compares the roster against each
-# provider's /models list and against its own `deprecation_date`s.
+# provider's /models list and against its own `deprecation_date`s, and
+# reports only entries whose requests already fail: the ones to remove today.
 #
 # Findings go onto one standing "Roster drift found" issue, edited in place,
 # the same way the weekly mutants job does it. A comment, the part that pages
@@ -53,7 +54,8 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           status=0
-          uv run --no-project --with pyyaml==6.0.5 scripts/roster_drift.py \
+          # --quiet keeps uv's own progress lines out of the coverage report.
+          uv run --quiet --no-project --with pyyaml==6.0.5 scripts/roster_drift.py \
             --out "$RUNNER_TEMP/findings.md" 2> "$RUNNER_TEMP/coverage.txt" || status=$?
           {
             echo "### Coverage"
@@ -89,7 +91,6 @@ jobs:
           digest=$(sha256sum "$findings" | cut -d " " -f 1)
           {
             cat "$findings"
-            echo "Each fix is a roster edit in \`crates/warpllm/src/registry/specs.yaml\`. Removing an entry is a breaking change."
             echo
             echo "<details><summary>Coverage</summary>"
             echo

@@ -984,8 +984,12 @@ providers:
   #   `longcat-2.5-preview-free`, `mimo-v2.5-free`, `nemotron-3-ultra-free`,
   #   `space-bunny-free` and `step-5-preview-free` left the table with no
   #   deprecation entry. All thirteen are also gone from `GET /zen/v1/models`.
-  #   `kimi-k2.6` stays: the table still lists it, though `/models` no longer
-  #   does.
+  # - `kimi-k2.6`, removed 2026-12-29. It left `GET /zen/v1/models` by
+  #   2026-12-21, but the model table still lists it, priced and with no
+  #   deprecation entry, so it was kept then. Zen settles it: without a key,
+  #   `kimi-k2.6` gets "Model is unavailable", the same answer as a made-up name
+  #   and the deprecated `kimi-k2.5`, while a served model such as `kimi-k3`
+  #   gets "Missing API key". Here `/models` was right and the table was stale.
   #
   # As of 2026-12-21 the page gives every chat-completions model the address
   # `https://opencode.ai/inference/openai/v1/chat/completions`, where it gave
@@ -1014,10 +1018,6 @@ providers:
           - {api: openai_compat_chat_completions}
           - {api: openai_compat_chat_completions_stream}
       opencode/glm-5.3-flash:
-        supported_apis:
-          - {api: openai_compat_chat_completions}
-          - {api: openai_compat_chat_completions_stream}
-      opencode/kimi-k2.6:
         supported_apis:
           - {api: openai_compat_chat_completions}
           - {api: openai_compat_chat_completions_stream}

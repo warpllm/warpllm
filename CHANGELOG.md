@@ -8,6 +8,13 @@ Versions follow [semantic versioning](https://semver.org). While the project is
 pre-1.0, a breaking change bumps the MINOR number: `0.1.x` and `0.2.x` are
 incompatible, and `^0.1` will not upgrade you into one.
 
+## [Unreleased]
+
+### Removed
+
+- `opencode/kimi-k2.6`. OpenCode Zen no longer serves it, though its docs
+  still list it. Use `opencode/kimi-k3` or `opencode/kimi-k3.1-pro`.
+
 ## [0.7.0] - 2026-12-21
 
 A roster refresh, and Claude on Google Cloud. What makes this a MINOR release is
@@ -811,6 +818,7 @@ environment is not supported. The OpenAI-compatible HTTP gateway
 Early SDK releases serving OpenAI chat completions only, before the provider
 registry existed. See the [release tags](https://github.com/warpllm/warpllm/tags).
 
+[Unreleased]: https://github.com/warpllm/warpllm/compare/v0.7.0...HEAD
 [0.7.0]: https://github.com/warpllm/warpllm/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/warpllm/warpllm/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/warpllm/warpllm/compare/v0.5.0...v0.6.0

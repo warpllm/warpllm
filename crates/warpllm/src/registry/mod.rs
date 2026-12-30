@@ -417,7 +417,6 @@ mod tests {
                 "opencode/deepseek-v4.1-flash",
                 "opencode/glm-5.3",
                 "opencode/glm-5.3-flash",
-                "opencode/kimi-k2.6",
                 "opencode/kimi-k3",
                 "opencode/kimi-k3.1-pro",
                 "opencode/mimo-v2.6-flash-free",
@@ -671,6 +670,7 @@ mod tests {
             "openai/gpt-5-nano",
             "openai/o3",
             "opencode/glm-5.2",
+            "opencode/kimi-k2.6",
             "openrouter/anthropic/claude-sonnet-4",
         ] {
             let msg = fetch_model(model_str).unwrap_err().to_string();

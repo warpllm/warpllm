@@ -1,4 +1,4 @@
-"""Report roster entries that have stopped answering upstream, or soon will.
+"""Report roster entries that have stopped answering upstream.
 
 The roster fails closed for names it does not know, and fails OPEN for names
 it does: a registered model resolves and sends a request until someone removes
@@ -8,16 +8,19 @@ user's first request for ten days after OpenAI shut it down on 2026-12-11.
 Nobody noticed until a person compared the roster against OpenAI's
 deprecations page by hand.
 
-This makes that comparison daily, against two sources:
+This makes that comparison daily, and reports only what is actionable today:
+entries whose requests already fail, to be removed. An announced retirement
+is not a finding until its day comes. Two sources:
 
 - The roster's own `deprecation_date`s. Needs no network. A date that has
-  passed means the entry is dead. One within WARN_DAYS means it is about to be.
+  arrived means the entry is dead.
 - Each provider's `/models` list. A registered model missing from it is
   already failing. OpenRouter's list leaves out redirect aliases
   (`openai/gpt-5.6` answers as `gpt-5.6-sol`), so a slug missing there is
-  confirmed against its own endpoints page before it is reported. OpenRouter and OpenCode publish theirs openly. The
-  first-party providers need the provider's API key in the environment, under
-  the provider's `env_api_key`. Without the key, that provider is reported as
+  confirmed against its own endpoints page before it is reported.
+  OpenRouter and OpenCode publish their lists openly. The first-party
+  providers need the provider's API key in the environment, under the
+  provider's `env_api_key`. Without the key, that provider is reported as
   unchecked, never as clean.
 
 Run it from anywhere:
@@ -50,7 +53,6 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 SPECS = REPO / "crates" / "warpllm" / "src" / "registry" / "specs.yaml"
-WARN_DAYS = 30
 
 # Model lists anyone can read. Every other provider's needs its API key.
 PUBLIC = {"opencode", "openrouter"}
@@ -124,11 +126,8 @@ def date_findings(models: dict, today: dt.date) -> list[str]:
         raw = (spec or {}).get("deprecation_date")
         if not raw:
             continue
-        retires = dt.date.fromisoformat(raw)
-        if retires <= today:
-            findings.append(f"- `{key}`: retired {raw}. Requests to it fail; remove the entry.")
-        elif retires <= today + dt.timedelta(days=WARN_DAYS):
-            findings.append(f"- `{key}`: retires {raw}. Plan its removal for that release.")
+        if dt.date.fromisoformat(raw) <= today:
+            findings.append(f"- `{key}`: retired on {raw}.")
     return findings
 
 
@@ -153,7 +152,7 @@ def listing_findings(name: str, provider: dict, ids: set[str], fetch: Fetch) -> 
     for key, spec in provider["models"].items():
         wire = upstream_name(key, spec)
         if wire not in ids and not still_routed(name, provider, wire, fetch):
-            findings.append(f"- `{key}`: `{wire}` is no longer in the provider's model list.")
+            findings.append(f"- `{key}`: `{wire}` is no longer in {name}'s model list.")
     return findings
 
 
@@ -180,7 +179,7 @@ def check(registry: dict, env: dict, today: dt.date, fetch: Fetch) -> tuple[list
 def render(findings: list[str], broken: list[str]) -> str:
     parts = []
     if findings:
-        parts += ["Roster entries that are failing upstream or about to:", "", *findings, ""]
+        parts += ["Remove these from the roster. Their providers no longer serve them:", "", *findings, ""]
     if broken:
         parts += ["Sources that could not be read, so their entries went unchecked:", "", *broken, ""]
     return "\n".join(parts)
